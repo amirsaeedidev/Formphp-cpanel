@@ -143,7 +143,8 @@ async function loadDates() {
     const result = await api(`/api/calendar?service_id=${encodeURIComponent(service.id)}&start_date=${encodeURIComponent(today)}&days=${maxDays}`);
     if (request !== state.calendarRequest || service !== state.service) return;
     state.calendar = Array.isArray(result.dates) ? result.dates : [];
-    if (state.date && !state.calendar.some((day) => day.date === state.date && day.is_available === true)) { state.date = null; state.time = null; }\n    grid.innerHTML = "";
+    if (state.date && !state.calendar.some((day) => day.date === state.date && day.is_available === true)) { state.date = null; state.time = null; }
+    grid.innerHTML = "";
     if (!state.calendar.length) {
       grid.innerHTML = '<p class="inline-alert">در حال حاضر روزی برای رزرو در دسترس نیست.</p>';
       return;
@@ -156,7 +157,8 @@ async function loadDates() {
       button.dataset.date = iso;
       button.disabled = day.is_available !== true;
       button.classList.toggle("is-closed", day.is_available !== true);
-      button.setAttribute("aria-pressed", String(iso === state.date));\n      button.classList.toggle("is-selected", iso === state.date);
+      button.setAttribute("aria-pressed", String(iso === state.date));
+      button.classList.toggle("is-selected", iso === state.date);
       const label = index === 0 ? "امروز" : index === 1 ? "فردا" :
         fa(new Intl.DateTimeFormat("fa-IR", { weekday: "short", timeZone: state.catalog?.business?.timezone || "Asia/Tehran" }).format(new Date(iso + "T12:00:00Z")));
       button.setAttribute("aria-label", `${formatDate(iso)}، ${day.is_available ? "دارای ساعت آزاد" : (day.reason || "غیرقابل رزرو")}`);
