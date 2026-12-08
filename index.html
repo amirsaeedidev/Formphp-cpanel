@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/assets/location-section.css">
   <link rel="stylesheet" href="/src/styles.css">
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie.min.js" defer></script>
 </head>
 <body>
   <header class="site-header" aria-label="سربرگ سایت">
@@ -104,7 +105,7 @@
 
       <button id="submitButton" class="submit-button" type="submit" disabled><span class="button-label">ثبت درخواست نوبت</span><span class="button-loader"></span></button>
       <p class="footer-note">ظرفیت، قیمت و اطلاعات نوبت در سرور بررسی می‌شوند.</p>
-      <div id="successState" class="success-state" hidden><span class="success-icon">✓</span><h2>درخواست نوبت ثبت شد</h2><p id="successMessage">کد پیگیری خود را نگه دارید.</p><span id="bookingCode" class="booking-code"></span></div>
+      <div id="successState" class="success-state" hidden><div id="successAnimation" class="success-animation" aria-hidden="true"></div><h2>درخواست نوبت ثبت شد</h2><p id="successMessage">کد پیگیری خود را نگه دارید.</p><span id="bookingCode" class="booking-code"></span></div>
       <div id="turnstileContainer" class="turnstile-container"></div>
     </form>
 
