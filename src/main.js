@@ -377,7 +377,8 @@ async function init() {
     state.config=await api("/api/config");
     if(!state.config.configured)throw new Error("فرم در Cloudflare یا Supabase به‌درستی پیکربندی نشده است.");
     const catalog=await api("/api/catalog");state.catalog=catalog;renderBrand(catalog.business||{});renderServices(catalog.services||[]);
-    if(await waitForTurnstile())renderTurnstile();else{$("bookingUnavailable").hidden=false;$("bookingUnavailable").textContent="بارگذاری تأیید امنیتی انجام نشد؛ صفحه را تازه‌سازی کنید.";}\n    startLiveRefresh();
+    if(await waitForTurnstile())renderTurnstile();else{$("bookingUnavailable").hidden=false;$("bookingUnavailable").textContent="بارگذاری تأیید امنیتی انجام نشد؛ صفحه را تازه‌سازی کنید.";}
+    startLiveRefresh();
   } catch(error) {
     $("bookingUnavailable").hidden=false;$("bookingUnavailable").textContent=error.message;
     $("serviceGrid").innerHTML="";
