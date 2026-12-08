@@ -49,6 +49,45 @@ function receiptImage(?array $body): ?array {
     return ['bytes' => $bytes, 'mime' => $mime, 'extension' => $extension, 'size' => strlen($bytes)];
 }
 
+function enforceLocalBookingRateLimit(): void {
+    $privateDir = dirname(__DIR__, 2) . '/.formphp-cpanel-private';
+    if (!is_dir($privateDir) && !mkdir($privateDir, 0700, true)) {
+        reply(['error' => 'private_storage_unavailable'], 503);
+    }
+    $file = $privateDir . '/rate-limits.json';
+    $handle = fopen($file, 'c+');
+    if ($handle === false) reply(['error' => 'rate_limit_unavailable'], 503);
+    flock($handle, LOCK_EX);
+    $contents = stream_get_contents($handle);
+    $state = is_string($contents) ? json_decode($contents, true) : [];
+    if (!is_array($state)) $state = [];
+    $now = time();
+    foreach ($state as $key => $timestamps) {
+        $state[$key] = array_values(array_filter(
+            is_array($timestamps) ? $timestamps : [],
+            static fn($stamp) => is_int($stamp) && $stamp > $now - 600
+        ));
+        if (!$state[$key]) unset($state[$key]);
+    }
+    $ip = (string)($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+    $key = hash('sha256', $ip . '|public-booking');
+    $recent = $state[$key] ?? [];
+    if (count($recent) >= 10) {
+        flock($handle, LOCK_UN);
+        fclose($handle);
+        reply(['error' => 'rate_limit_exceeded'], 429);
+    }
+    $recent[] = $now;
+    $state[$key] = $recent;
+    ftruncate($handle, 0);
+    rewind($handle);
+    fwrite($handle, json_encode($state));
+    fflush($handle);
+    flock($handle, LOCK_UN);
+    fclose($handle);
+    @chmod($file, 0600);
+}
+
 function saveLocalReceipt(array $receipt, array $config): string {
     $privateDir = dirname(__DIR__, 2) . '/.formphp-cpanel-private';
     $receiptDir = $privateDir . '/receipts';
@@ -149,7 +188,8 @@ if ($method === 'POST') {
     if ($action === 'book') {
         $name = trim((string)($body['name'] ?? ''));
         $phone = preg_replace('/[^0-9+]/', '', (string)($body['phone'] ?? ''));
-        if (mb_strlen($name) < 2 || mb_strlen($name) > 160 ||
+        $nameLength = preg_match_all('/./us', $name);
+        if ($nameLength === false || $nameLength < 2 || $nameLength > 160 ||
             strlen($phone) < 10 || strlen($phone) > 16) {
             reply(['error' => 'invalid_customer_details'], 422);
         }
@@ -183,6 +223,7 @@ if ($action === 'lookup') {
     $query['reference'] = $reference;
 }
 
+if ($action === 'book') enforceLocalBookingRateLimit();
 $receipt = $action === 'book' ? receiptImage($body) : null;
 $localReceiptTmp = $receipt ? saveLocalReceipt($receipt, $config) : null;
 
