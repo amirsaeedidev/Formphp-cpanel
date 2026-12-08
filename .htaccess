@@ -7,4 +7,4 @@ RewriteRule ^api/(config|catalog|calendar|slots|book|lookup)/?$ api/index.php [Q
 </FilesMatch>
 
 # Never expose repository metadata or hidden files.
-RedirectMatch 404 /\\.(git|env)(/|$)
+RedirectMatch 404 /\.(git|env)(/|$)
