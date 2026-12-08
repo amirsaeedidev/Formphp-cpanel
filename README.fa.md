@@ -38,11 +38,11 @@
 - اگر WebSocket/Realtime قطع شود، فرم به‌صورت خودکار polling پشتیبان هر ۱۵ ثانیه را فعال می‌کند و پس از اتصال مجدد آن را متوقف می‌کند.
 - ثبت نهایی با RPC اتمیک Supabase انجام می‌شود؛ پس اگر دو نفر هم‌زمان یک ساعت را انتخاب کنند، فقط یک رزرو می‌تواند موفق شود.
 
-برای فعال‌سازی این قابلیت، Migration جدید `20261209010000_public_booking_realtime_broadcast.sql` را از شاخه `realtime-booking` مخزن Nobat روی پروژه Supabase اجرا کنید. Publishable Key در پاسخ `/api/config` به مرورگر داده می‌شود؛ این کلید عمومی است و Service Role Key هیچ‌وقت افشا نمی‌شود.
+برای فعال‌سازی این قابلیت، Migration جدید `20261209010000_public_booking_realtime_broadcast.sql` را از شاخه `cloudflare-form-integration` مخزن Nobat روی پروژه Supabase اجرا کنید. Publishable Key در پاسخ `/api/config` به مرورگر داده می‌شود؛ این کلید عمومی است و Service Role Key هیچ‌وقت افشا نمی‌شود.
 
 ## امنیت
 - Service Role Key هرگز در مرورگر یا فایل تنظیمات cPanel قرار نمی‌گیرد.
-- فقط Publishable Key در PHP سرور برای فراخوانی Edge Function استفاده می‌شود.
+- فقط Publishable Key عمومی در PHP سرور برای فراخوانی Edge Function و در مرورگر برای اتصال Realtime استفاده می‌شود؛ این کلید دسترسی مدیریتی ندارد.
 - فایل‌های رسید و config بیرون از webroot و با مجوز محدود نگهداری می‌شوند.
 - Edge Function اعتبارسنجی Turnstile، محدودیت درخواست و کنترل نهایی ظرفیت را انجام می‌دهد.
 - پس از نصب موفق، پوشه `installer` را حذف یا تغییرنام دهید.
