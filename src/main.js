@@ -86,12 +86,19 @@ function renderServices(services = []) {
       <em class="service-hours">${image ? "دارای تصویر خدمت" : ""}</em>
     </button>`;
   }).join("");
-  grid.querySelectorAll("[data-service-id]").forEach((button) => {\n    const selected = String(state.service?.id || "") === button.dataset.serviceId;\n    button.setAttribute("aria-pressed", String(selected));\n    button.classList.toggle("is-selected", selected);\n    button.addEventListener("click", () => {
+  grid.querySelectorAll("[data-service-id]").forEach((button) => {
+    const selected = String(state.service?.id || "") === button.dataset.serviceId;
+    button.setAttribute("aria-pressed", String(selected));
+    button.classList.toggle("is-selected", selected);
+    button.addEventListener("click", () => {
     state.service = services.find((s) => String(s.id) === button.dataset.serviceId) || null;
     state.date = null; state.time = null; clearReceipt(true);
     grid.querySelectorAll("button").forEach((b) => { b.setAttribute("aria-pressed", String(b === button)); b.classList.toggle("is-selected", b === button); });
     renderPayment(); loadDates(); updateSubmit();
-    $("serviceError").textContent = "";\n    });\n  });\n}
+    $("serviceError").textContent = "";
+    });
+  });
+}
 function renderPayment() {
   const service = state.service;
   if (!service) { $("paymentSection").hidden = true; return; }
@@ -350,19 +357,29 @@ async function waitForTurnstile(timeoutMs = 15000) {
 }
 function startLiveRefresh() {
   if (state.pollTimer) clearInterval(state.pollTimer);
-  if (state.calendarPollTimer) clearInterval(state.calendarPollTimer);\n  if (state.catalogPollTimer) clearInterval(state.catalogPollTimer);\n  state.pollTimer = setInterval(() => {
+  if (state.calendarPollTimer) clearInterval(state.calendarPollTimer);
+  if (state.catalogPollTimer) clearInterval(state.catalogPollTimer);
+  state.pollTimer = setInterval(() => {
     if (document.visibilityState !== "visible") return;
     if (state.service && state.date) renderSlots();
     else if (state.service) loadDates();
   }, 15000);
-  state.calendarPollTimer = setInterval(() => {\n    if (document.visibilityState === "visible" && state.service) loadDates();\n  }, 60000);\n  state.catalogPollTimer = setInterval(() => {\n    if (document.visibilityState === "visible") refreshCatalog();\n  }, 60000);
+  state.calendarPollTimer = setInterval(() => {
+    if (document.visibilityState === "visible" && state.service) loadDates();
+  }, 60000);
+  state.catalogPollTimer = setInterval(() => {
+    if (document.visibilityState === "visible") refreshCatalog();
+  }, 60000);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
       refreshCatalog();
       if (state.service && state.date) renderSlots();
     }
   });
-  window.addEventListener("focus", () => {\n    refreshCatalog();\n    if (state.service && state.date) renderSlots();\n  });
+  window.addEventListener("focus", () => {
+    refreshCatalog();
+    if (state.service && state.date) renderSlots();
+  });
 }
 function playSuccessAnimation() {
   const container = $("successAnimation");
