@@ -2,7 +2,7 @@ const $ = (id) => document.getElementById(id);
 const state = {
   config: null, catalog: null, service: null, date: null, time: null,
   receipt: null, receiptData: null, turnstileId: null, turnstileToken: "",
-  busy: false,
+  busy: false, calendar: [], calendarRequest: 0, slotsRequest: 0, pollTimer: null,
 };
 const money = (value) => new Intl.NumberFormat("fa-IR").format(Number(value || 0)) + " تومان";
 const fa = (value) => String(value).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
@@ -29,7 +29,7 @@ function addDays(iso, count) {
 }
 function formatDate(iso) {
   const date = new Date(iso + "T12:00:00Z");
-  return new Intl.DateTimeFormat("fa-IR", { timeZone: "Asia/Tehran", weekday: "short", day: "numeric", month: "short" }).format(date);
+  return new Intl.DateTimeFormat("fa-IR", { timeZone: state.catalog?.business?.timezone || "Asia/Tehran", weekday: "short", day: "numeric", month: "short" }).format(date);
 }
 function applyFormTheme(themeId) {
   const themes = {
@@ -90,7 +90,7 @@ function renderServices(services = []) {
     state.service = services.find((s) => String(s.id) === button.dataset.serviceId) || null;
     state.date = null; state.time = null;
     grid.querySelectorAll("button").forEach((b) => { b.setAttribute("aria-pressed", String(b === button)); b.classList.toggle("is-selected", b === button); });
-    renderPayment(); renderDates(); renderSlots(); updateSubmit();
+    renderPayment(); loadDates(); updateSubmit();
     $("serviceError").textContent = "";
   }));
 }
@@ -129,43 +129,130 @@ function renderPayment() {
   }
   $("transferBox").hidden = false; $("rialAmount").textContent = money(deposit * 10).replace(" تومان","");
 }
-function renderDates() {
-  const grid = $("dateGrid"); grid.innerHTML = "";
-  if (!state.service) return;
+async function loadDates() {
+  const grid = $("dateGrid");
+  grid.innerHTML = "";
+  state.calendar = [];
+  state.date = null;
+  state.time = null;
+  const service = state.service;
+  if (!service) return;
+  const request = ++state.calendarRequest;
   const today = salonDate();
-  const maxDays = Math.min(60, Math.max(1, Number(state.catalog?.max_advance_days || 30)));
-  for (let i=0;i<=maxDays;i++) {
-    const iso = addDays(today,i); const button = document.createElement("button");
-    button.type="button"; button.className="date-card"; button.dataset.date=iso;
-    button.setAttribute("aria-pressed","false");
-    button.innerHTML = `<span class="date-day">${i===0?"امروز":i===1?"فردا":fa(new Intl.DateTimeFormat("fa-IR",{weekday:"short",timeZone:"Asia/Tehran"}).format(new Date(iso+"T12:00:00Z")))}</span><strong>${formatDate(iso)}</strong>`;
-    button.addEventListener("click",()=>{state.date=iso;state.time=null;grid.querySelectorAll("button").forEach(b=>{b.setAttribute("aria-pressed",String(b===button));b.classList.toggle("is-selected",b===button);});renderSlots();});
-    grid.append(button);
+  const maxDays = Math.min(60, Math.max(1, Number(state.catalog?.max_advance_days ?? 30) + 1));
+  grid.innerHTML = '<div class="option-skeleton"></div><div class="option-skeleton"></div>';
+  try {
+    const result = await api(`/api/calendar?service_id=${encodeURIComponent(service.id)}&start_date=${encodeURIComponent(today)}&days=${maxDays}`);
+    if (request !== state.calendarRequest || service !== state.service) return;
+    state.calendar = Array.isArray(result.dates) ? result.dates : [];
+    grid.innerHTML = "";
+    if (!state.calendar.length) {
+      grid.innerHTML = '<p class="inline-alert">در حال حاضر روزی برای رزرو در دسترس نیست.</p>';
+      return;
+    }
+    state.calendar.forEach((day, index) => {
+      const iso = day.date;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "date-card";
+      button.dataset.date = iso;
+      button.disabled = day.is_available !== true;
+      button.classList.toggle("is-closed", day.is_available !== true);
+      button.setAttribute("aria-pressed", "false");
+      const label = index === 0 ? "امروز" : index === 1 ? "فردا" :
+        fa(new Intl.DateTimeFormat("fa-IR", { weekday: "short", timeZone: state.catalog?.business?.timezone || "Asia/Tehran" }).format(new Date(iso + "T12:00:00Z")));
+      button.setAttribute("aria-label", `${formatDate(iso)}، ${day.is_available ? "دارای ساعت آزاد" : (day.reason || "غیرقابل رزرو")}`);
+      button.innerHTML = `<span class="date-day">${label}</span><strong>${formatDate(iso)}</strong>`;
+      if (day.is_available !== true) {
+        const reason = document.createElement("small");
+        reason.className = "date-reason";
+        reason.textContent = day.reason || "تکمیل ظرفیت";
+        button.append(reason);
+      } else {
+        button.addEventListener("click", () => {
+          state.date = iso;
+          state.time = null;
+          grid.querySelectorAll("button").forEach((item) => {
+            const selected = item === button;
+            item.setAttribute("aria-pressed", String(selected));
+            item.classList.toggle("is-selected", selected);
+          });
+          renderSlots();
+        });
+      }
+      grid.append(button);
+    });
+  } catch (error) {
+    if (request !== state.calendarRequest) return;
+    grid.innerHTML = '<p class="inline-alert">دریافت روزهای قابل رزرو ناموفق بود. اتصال را بررسی و دوباره تلاش کنید.</p>';
+    toast(error.message);
   }
 }
 async function renderSlots() {
-  const grid=$("timeGrid"); grid.hidden=true; $("emptyState").hidden=false; updateSubmit();
-  $("selectedDateLabel").textContent=state.date?formatDate(state.date):"ابتدا خدمت و روز را انتخاب کنید";
-  if(!state.service||!state.date) return;
-  $("emptyState").hidden=true;$("slotsLoading").hidden=false;
+  const grid = $("timeGrid");
+  const service = state.service;
+  const date = state.date;
+  const request = ++state.slotsRequest;
+  grid.hidden = true;
+  $("emptyState").hidden = false;
+  updateSubmit();
+  $("selectedDateLabel").textContent = date ? formatDate(date) : "ابتدا خدمت و روز را انتخاب کنید";
+  if (!service || !date) return;
+  $("emptyState").hidden = true;
+  $("slotsLoading").hidden = false;
   try {
-    const result=await api(`/api/slots?service_id=${encodeURIComponent(state.service.id)}&date=${encodeURIComponent(state.date)}`);
-    const slots=result.slots||[];grid.innerHTML="";
-    if(!slots.length){grid.innerHTML='<p class="inline-alert">برای این روز ساعت آزادی وجود ندارد.</p>';grid.hidden=false;return;}
-    slots.forEach((slot)=>{
-      const date=new Date(slot.starts_at);const time=new Intl.DateTimeFormat("fa-IR",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Tehran"}).format(date);
-      const button=document.createElement("button");button.type="button";button.className="time-card";button.disabled=!slot.is_available;button.setAttribute("aria-pressed","false");
-      const timeLabel=document.createElement("span");timeLabel.className="slot-time";timeLabel.textContent=time;
-      const serviceLabel=document.createElement("span");serviceLabel.className="slot-service";serviceLabel.textContent=state.service.title||"نوبت";
-      const priceLabel=document.createElement("span");priceLabel.className="slot-price";priceLabel.textContent=slot.is_available?"آزاد":(slot.reason||"رزرو شده");
-      button.append(timeLabel,serviceLabel,priceLabel);
-      if(!slot.is_available&&slot.reason==="گذشته")button.classList.add("is-past");
-      if(slot.is_available)button.addEventListener("click",()=>{state.time=slot.starts_at;grid.querySelectorAll("button").forEach(b=>{b.setAttribute("aria-pressed",String(b===button));b.classList.toggle("is-selected",b===button);});updateSubmit();});
+    const result = await api(`/api/slots?service_id=${encodeURIComponent(service.id)}&date=${encodeURIComponent(date)}`);
+    if (request !== state.slotsRequest || service !== state.service || date !== state.date) return;
+    const slots = result.slots || [];
+    grid.innerHTML = "";
+    const selectedStillAvailable = slots.some((slot) => slot.is_available && slot.starts_at === state.time);
+    if (!selectedStillAvailable) state.time = null;
+    if (!slots.length) {
+      grid.innerHTML = `<p class="inline-alert">${result.holiday_title ? escapeHtml(result.holiday_title) : "برای این روز ساعت آزادی وجود ندارد."}</p>`;
+      grid.hidden = false;
+      return;
+    }
+    slots.forEach((slot) => {
+      const dateValue = new Date(slot.starts_at);
+      const time = new Intl.DateTimeFormat("fa-IR", { hour: "2-digit", minute: "2-digit", timeZone: state.catalog?.business?.timezone || "Asia/Tehran" }).format(dateValue);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "time-card";
+      button.disabled = !slot.is_available;
+      button.setAttribute("aria-pressed", String(slot.is_available && slot.starts_at === state.time));
+      if (slot.starts_at === state.time) button.classList.add("is-selected");
+      const timeLabel = document.createElement("span");
+      timeLabel.className = "slot-time";
+      timeLabel.textContent = time;
+      const serviceLabel = document.createElement("span");
+      serviceLabel.className = "slot-service";
+      serviceLabel.textContent = service.title || "نوبت";
+      const priceLabel = document.createElement("span");
+      priceLabel.className = "slot-price";
+      priceLabel.textContent = slot.is_available ? "آزاد" : (slot.reason || "رزرو شده");
+      button.append(timeLabel, serviceLabel, priceLabel);
+      if (!slot.is_available && slot.reason === "گذشته") button.classList.add("is-past");
+      if (slot.is_available) button.addEventListener("click", () => {
+        state.time = slot.starts_at;
+        grid.querySelectorAll("button").forEach((item) => {
+          const selected = item === button;
+          item.setAttribute("aria-pressed", String(selected));
+          item.classList.toggle("is-selected", selected);
+        });
+        updateSubmit();
+      });
       grid.append(button);
     });
-    grid.hidden=false;
-  } catch(error) { $("emptyState").hidden=false; $("emptyState").querySelector("strong").textContent="دریافت ساعت‌ها ناموفق بود"; $("emptyState").querySelector("p").textContent=error.message; toast(error.message); }
-  finally { $("slotsLoading").hidden=true; }
+    grid.hidden = false;
+  } catch (error) {
+    if (request !== state.slotsRequest) return;
+    $("emptyState").hidden = false;
+    $("emptyState").querySelector("strong").textContent = "دریافت ساعت‌ها ناموفق بود";
+    $("emptyState").querySelector("p").textContent = error.message;
+    toast(error.message);
+  } finally {
+    if (request === state.slotsRequest) $("slotsLoading").hidden = true;
+  }
   updateSubmit();
 }
 function updateSubmit() {
@@ -202,7 +289,7 @@ async function submitBooking(event) {
     if(state.receiptData){payload.receipt_image_base64=state.receiptData;payload.receipt_mime_type=state.receipt.type;}
     const result=await api("/api/book",{method:"POST",body:JSON.stringify(payload)});
     const reference=result.appointment?.reference||result.appointment?.reference_code||"";
-    $("successState").hidden=false;$("successMessage").textContent=result.requires_receipt_review?"رسید شما دریافت شد و پس از بررسی، وضعیت نوبت به‌روزرسانی می‌شود.":"درخواست شما ثبت شد.";
+    $("successState").hidden=false;playSuccessAnimation();$("successMessage").textContent=result.requires_receipt_review?"رسید شما دریافت شد و پس از بررسی، وضعیت نوبت به‌روزرسانی می‌شود.":"درخواست شما ثبت شد.";
     $("bookingCode").textContent=reference;
     $("bookingForm").querySelectorAll(".form-section,.payment-section,.submit-button,.footer-note").forEach((el)=>el.hidden=true);
     $("successState").scrollIntoView({behavior:"smooth",block:"center"});
@@ -226,24 +313,65 @@ async function submitTracking(event) {
   } catch(error){$("trackingResult").hidden=false;$("trackingResult").textContent="نوبتی با این کد پیدا نشد یا کد معتبر نیست.";}
   finally{if(state.turnstileId!==null&&window.turnstile){window.turnstile.reset(state.turnstileId);state.turnstileToken="";}updateSubmit();}
 }
+async function waitForTurnstile(timeoutMs = 15000) {
+  const started = Date.now();
+  while (!window.turnstile && Date.now() - started < timeoutMs) {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  return Boolean(window.turnstile);
+}
+function startLiveRefresh() {
+  if (state.pollTimer) clearInterval(state.pollTimer);
+  state.pollTimer = setInterval(() => {
+    if (document.visibilityState !== "visible") return;
+    if (state.service && state.date) renderSlots();
+    else if (state.service) loadDates();
+  }, 20000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      if (state.service) loadDates();
+      if (state.service && state.date) renderSlots();
+    }
+  });
+  window.addEventListener("focus", () => {
+    if (state.service) loadDates();
+    if (state.service && state.date) renderSlots();
+  });
+}
+function playSuccessAnimation() {
+  const container = $("successAnimation");
+  if (!container) return;
+  if (window.lottie?.loadAnimation) {
+    window.lottie.loadAnimation({
+      container,
+      renderer: "svg",
+      loop: false,
+      autoplay: true,
+      path: "/assets/animations/request_accepted_green.json",
+    });
+  } else {
+    container.classList.add("success-animation-fallback");
+    container.textContent = "✓";
+  }
+}
 async function init() {
   $("bookingForm").addEventListener("submit",submitBooking);
   $("trackingForm").addEventListener("submit",submitTracking);
   $("receiptInput").addEventListener("change",async(event)=>{
     const file=event.target.files?.[0];if(!file)return;
     if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){$("receiptError").textContent="فقط تصویر JPG، PNG یا WebP تا ۵ مگابایت مجاز است.";event.target.value="";return;}
-    state.receipt=file;state.receiptData=await fileToBase64(file);
-    $("previewImage").src=URL.createObjectURL(file);$("fileName").textContent=file.name;$("fileMeta").textContent=fa(Math.ceil(file.size/1024))+" کیلوبایت";
+    if(state.receiptPreviewUrl)URL.revokeObjectURL(state.receiptPreviewUrl);state.receipt=file;state.receiptData=await fileToBase64(file);state.receiptPreviewUrl=URL.createObjectURL(file);
+    $("previewImage").src=state.receiptPreviewUrl;$("fileName").textContent=file.name;$("fileMeta").textContent=fa(Math.ceil(file.size/1024))+" کیلوبایت";
     $("receiptPreview").hidden=false;$("uploadArea").hidden=true;$("receiptError").textContent="";
   });
-  $("removeReceipt").addEventListener("click",()=>{state.receipt=null;state.receiptData=null;$("receiptInput").value="";$("receiptPreview").hidden=true;$("uploadArea").hidden=false;});
+  $("removeReceipt").addEventListener("click",()=>{if(state.receiptPreviewUrl)URL.revokeObjectURL(state.receiptPreviewUrl);state.receiptPreviewUrl=null;state.receipt=null;state.receiptData=null;$("receiptInput").value="";$("previewImage").removeAttribute("src");$("receiptPreview").hidden=true;$("uploadArea").hidden=false;});
   $("copyCard").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(en($("cardNumber").textContent));toast($("accountNumberLabel").textContent+" کپی شد.");}catch{toast("کپی در این مرورگر در دسترس نیست.");}});
   $("copyAmount").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(en($("rialAmount").textContent));toast("مبلغ کپی شد.");}catch{toast("کپی در این مرورگر در دسترس نیست.");}});
   try {
     state.config=await api("/api/config");
     if(!state.config.configured)throw new Error("فرم در Cloudflare یا Supabase به‌درستی پیکربندی نشده است.");
     const catalog=await api("/api/catalog");state.catalog=catalog;renderBrand(catalog.business||{});renderServices(catalog.services||[]);
-    if(window.turnstile)renderTurnstile();else window.addEventListener("load",renderTurnstile,{once:true});
+    if(await waitForTurnstile())renderTurnstile();else{$("bookingUnavailable").hidden=false;$("bookingUnavailable").textContent="بارگذاری تأیید امنیتی انجام نشد؛ صفحه را تازه‌سازی کنید.";}\n    startLiveRefresh();
   } catch(error) {
     $("bookingUnavailable").hidden=false;$("bookingUnavailable").textContent=error.message;
     $("serviceGrid").innerHTML="";
