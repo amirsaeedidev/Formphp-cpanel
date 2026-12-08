@@ -6,11 +6,12 @@
 
 1. پروژه همان آرایشگاه را در Supabase باز کنید.
 2. Migrationهای شاخه `cloudflare-form-integration` در مخزن `nobat_pwa_solo` را اعمال کنید؛ به‌خصوص Migration رسیدها و `20261208100000_cloudflare_public_booking_hardening.sql`.
-3. Edge Function به نام `public-booking` را از فایل `supabase/functions/public-booking/index.ts` در همان شاخه Deploy کنید. نسخه فعلی باید action جدید `calendar` را داشته باشد.
-4. در Edge Function Secrets مقدار `TURNSTILE_SECRET_KEY` را با Secret مربوط به دامنه فرم ثبت کنید.
-5. مطمئن شوید Storage خصوصی `appointment-receipts` ساخته شده و Migration مربوط به جدول `appointment_receipts` اجرا شده است.
-6. از تنظیمات پروفایل کسب‌وکار، مقدار `public_slug` را بردارید. همین مقدار در نصب‌کننده وارد می‌شود.
-7. Publishable Key پروژه را از بخش API Keys بردارید. استفاده از Service Role Key ممنوع است.
+3. برای همگام‌سازی لحظه‌ای فرم، Migration جدید `20261209010000_public_booking_realtime_broadcast.sql` را از شاخه `realtime-booking` نیز اجرا کنید. این Migration فقط اعلان عمومیِ نام جدول و نوع تغییر را Broadcast می‌کند؛ اطلاعات مشتری ارسال نمی‌شود.
+4. Edge Function به نام `public-booking` را از فایل `supabase/functions/public-booking/index.ts` در همان شاخه Deploy کنید. نسخه فعلی باید action جدید `calendar` را داشته باشد.
+5. در Edge Function Secrets مقدار `TURNSTILE_SECRET_KEY` را با Secret مربوط به دامنه فرم ثبت کنید.
+6. مطمئن شوید Storage خصوصی `appointment-receipts` ساخته شده و Migration مربوط به جدول `appointment_receipts` اجرا شده است.
+7. از تنظیمات پروفایل کسب‌وکار، مقدار `public_slug` را بردارید. همین مقدار در نصب‌کننده وارد می‌شود.
+8. Publishable Key پروژه را از بخش API Keys بردارید. استفاده از Service Role Key ممنوع است.
 
 مخزن اپلیکیشن و Edge Function:
 https://github.com/amirsaeedidev/nobat_pwa_solo/tree/cloudflare-form-integration
@@ -70,13 +71,15 @@ https://github.com/amirsaeedidev/nobat_pwa_solo/tree/cloudflare-form-integration
 
 ## ۶. رفتار همگام‌سازی
 
-- فهرست خدمات و اطلاعات آرایشگاه هر ۶۰ ثانیه تازه می‌شود.
-- تقویم هر ۶۰ ثانیه تازه می‌شود.
-- ساعت‌های روز انتخاب‌شده هر ۱۵ ثانیه دوباره از Supabase خوانده می‌شوند.
-- هنگام برگشت کاربر به تب فرم، تقویم و ساعت‌ها دوباره بررسی می‌شوند.
+- فرم با WebSocket به کانال Broadcast عمومی `public-booking:updates` متصل می‌شود.
+- هر تغییر در نوبت‌ها، خدمات، تعطیلات، ساعات کاری یا تنظیمات، از طریق trigger دیتابیس یک اعلان فوری می‌فرستد.
+- اعلان فقط نام جدول و نوع عملیات را شامل می‌شود؛ داده شخصی یا جزئیات نوبت در کانال عمومی قرار نمی‌گیرد.
+- پس از دریافت اعلان، فرم اطلاعات واقعی را از API امن PHP/Edge Function دوباره می‌خواند.
+- اپ Nobat از اشتراک Postgres Changes موجود خود برای دریافت تغییرات نوبت استفاده می‌کند.
+- در زمان قطعی WebSocket، polling پشتیبان هر ۱۵ ثانیه فعال می‌شود و پس از اتصال مجدد متوقف خواهد شد.
 - قبل از ثبت، Edge Function ظرفیت را دوباره از دیتابیس می‌خواند و RPC اتمیک مانع ثبت هم‌زمان روی یک بازه می‌شود.
 
-این رفتار polling نزدیک‌به‌لحظه‌ای است. فرم عمومی مستقیماً به جدول‌های خصوصی Supabase Realtime وصل نمی‌شود.
+برای فعال بودن این رفتار، Migration مربوط به Broadcast در مرحله ۱ باید روی همان پروژه Supabase اجرا شده باشد. در مرورگر فقط Project URL و Publishable Key استفاده می‌شوند؛ Service Role Key هرگز در مرورگر قرار نمی‌گیرد.
 
 ## ۷. نکات نگهداری
 
