@@ -1,14 +1,5 @@
 # Formphp-cpanel
 
-نسخه مستقل فرم رزرو DataDate برای میزبانی روی هاست cPanel و اتصال به Supabase.
+Standalone cPanel-hosted booking form for DataDate, using a same-origin PHP proxy to a customer's Supabase Edge Function.
 
-## معماری
-
-- فرم عمومی: HTML/CSS/JavaScript استاتیک.
-- واسط هم‌مبدأ: PHP 8.2+ برای مسیرهای `/api/*` و اتصال امن به Supabase Edge Function `public-booking`.
-- نصب‌کننده: راه‌اندازی اولیه از مرورگر و ذخیره تنظیمات خارج از `public_html`.
-- کلید Service Role و Turnstile Secret هرگز در مرورگر یا فایل‌های عمومی قرار نمی‌گیرند.
-
-## وضعیت
-
-این مخزن در حال انتقال و تطبیق نسخه Cloudflare فرم رزرو با میزبانی cPanel است. تا پایان تست یک رزرو واقعی، برای استفاده عملیاتی آماده تلقی نمی‌شود.
+See [Persian installation guide](INSTALL.fa.md) and [project notes](README.fa.md).
