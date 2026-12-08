@@ -1,0 +1,25 @@
+name: cPanel form checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: PHP syntax
+        run: |
+          php -l api/index.php
+          php -l installer/index.php
+          php -l installer/INSTALLER-KEY.php
+      - name: JavaScript syntax
+        run: node --check src/main.js
