@@ -171,7 +171,12 @@ if (!filter_var($supabaseUrl, FILTER_VALIDATE_URL) || !str_starts_with($supabase
 }
 
 if ($action === 'config') {
-    reply(['configured' => $siteKey !== '', 'turnstileSiteKey' => $siteKey]);
+    reply([
+        'configured' => $siteKey !== '',
+        'turnstileSiteKey' => $siteKey,
+        'supabaseUrl' => $supabaseUrl,
+        'publishableKey' => $publishableKey,
+    ]);
 }
 
 $body = null;
