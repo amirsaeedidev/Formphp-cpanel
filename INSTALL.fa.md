@@ -1,27 +1,88 @@
-# نصب فرم روی cPanel و اتصال به Supabase
+# راهنمای نصب فرم مشتری روی cPanel
 
-## پیش‌نیاز
-- PHP 8.2+ با افزونه cURL و JSON
-- HTTPS فعال
-- پروژه Supabase مشتری با Migrationهای Nobat و Edge Function عمومی `public-booking` از قبل آماده باشد.
-- Turnstile Site Key برای دامنه فرم؛ Secret Key باید از قبل در Supabase Edge Function Secrets با نام `TURNSTILE_SECRET_KEY` ثبت شده باشد.
+## ۱. آماده‌سازی Supabase
 
-## نصب
-1. فایل‌های این مخزن را در ریشه دامنه یا پوشه سایت قرار دهید.
-2. در `installer/INSTALLER-KEY.php` یک رمز تصادفی بلند و اختصاصی قرار دهید. مقدار واقعی را هرگز در مخزن عمومی commit نکنید.
-3. با HTTPS مسیر `/installer/` را باز کنید و Supabase URL، Publishable Key، Slug و Turnstile Site Key را وارد کنید.
-4. تنظیمات در `/.formphp-cpanel-private/config.php` خارج از `public_html` ذخیره می‌شود؛ اگر هاست اجازه ساخت فایل خارج از webroot را ندهد، نصب متوقف می‌شود. مجوز 777 ندهید.
-5. پس از موفقیت، پوشه `installer` را تغییر نام دهید یا حذف کنید.
-6. فرم را باز کنید و رزرو آزمایشی انجام دهید.
+پروژه Supabase مشتری باید از قبل دیتابیس Nobat را داشته باشد؛ این فرم دیتابیس خالی را از صفر نمی‌سازد.
 
-## API
-- GET `/api/config`
-- GET `/api/catalog`
-- GET `/api/slots?service_id=...&date=YYYY-MM-DD`
-- POST `/api/book`
-- POST `/api/lookup`
+1. پروژه همان آرایشگاه را در Supabase باز کنید.
+2. Migrationهای شاخه `cloudflare-form-integration` در مخزن `nobat_pwa_solo` را اعمال کنید؛ به‌خصوص Migration رسیدها و `20261208100000_cloudflare_public_booking_hardening.sql`.
+3. Edge Function به نام `public-booking` را از فایل `supabase/functions/public-booking/index.ts` در همان شاخه Deploy کنید. نسخه فعلی باید action جدید `calendar` را داشته باشد.
+4. در Edge Function Secrets مقدار `TURNSTILE_SECRET_KEY` را با Secret مربوط به دامنه فرم ثبت کنید.
+5. مطمئن شوید Storage خصوصی `appointment-receipts` ساخته شده و Migration مربوط به جدول `appointment_receipts` اجرا شده است.
+6. از تنظیمات پروفایل کسب‌وکار، مقدار `public_slug` را بردارید. همین مقدار در نصب‌کننده وارد می‌شود.
+7. Publishable Key پروژه را از بخش API Keys بردارید. استفاده از Service Role Key ممنوع است.
 
-PHP فقط واسط هم‌مبدأ است و درخواست‌ها را به Supabase Edge Function `public-booking` منتقل می‌کند. Service Role Key در cPanel ذخیره نمی‌شود.
+مخزن اپلیکیشن و Edge Function:
+https://github.com/amirsaeedidev/nobat_pwa_solo/tree/cloudflare-form-integration
 
-## نکته مهم
-این نصب‌کننده فقط تنظیمات اتصال را می‌نویسد؛ پروژه خالی Supabase را از صفر به دیتابیس کامل Nobat تبدیل نمی‌کند. Migrationهای اپ Nobat و تابع `public-booking` باید از قبل روی پروژه مشتری اعمال و Deploy شده باشند.
+## ۲. آماده‌سازی Turnstile
+
+1. در Cloudflare برای دامنه فرم یک Turnstile Widget بسازید.
+2. دامنه دقیق فرم را به Widget اضافه کنید.
+3. Site Key را برای نصب‌کننده نگه دارید.
+4. Secret Key را فقط در Supabase Function Secrets با نام `TURNSTILE_SECRET_KEY` ثبت کنید؛ آن را در فرم یا کد JavaScript قرار ندهید.
+
+## ۳. آپلود روی cPanel
+
+1. دامنه یا ساب‌دامین فرم را به هاست متصل کنید.
+2. SSL/HTTPS را فعال کنید.
+3. فایل‌های این مخزن را در ریشه `public_html` همان دامنه آپلود و Extract کنید؛ نصب در ریشه دامنه توصیه می‌شود.
+4. از cPanel > MultiPHP Manager نسخه PHP 8.2 یا بالاتر را فعال کنید.
+5. افزونه‌های cURL، JSON و Fileinfo باید فعال باشند.
+6. در فایل `installer/INSTALLER-KEY.php` روی سرور، مقدار placeholder را با یک رمز تصادفی بلند عوض کنید. این مقدار را در GitHub commit نکنید.
+
+نمونه ساخت کلید تصادفی در ترمینال:
+`openssl rand -hex 32`
+
+## ۴. اجرای نصب‌کننده
+
+مسیر زیر را با HTTPS باز کنید:
+
+`https://YOUR-FORM-DOMAIN/installer/`
+
+موارد زیر را وارد کنید:
+
+| فیلد | مقدار |
+|---|---|
+| کد نصب اختصاصی | همان رمز داخل INSTALLER-KEY.php |
+| Supabase Project URL | آدرس پروژه، مثل https://project.supabase.co |
+| Publishable Key | کلید عمومی پروژه؛ نه Service Role |
+| Booking Slug | مقدار public_slug آرایشگاه |
+| Turnstile Site Key | Site Key دامنه فرم |
+
+با زدن دکمه، Installer به Edge Function درخواست واقعی `catalog` می‌فرستد و نام آرایشگاه و فهرست خدمات را بررسی می‌کند. فقط در صورت موفقیت، تنظیمات را ذخیره می‌کند.
+
+تنظیمات در پوشه `/.formphp-cpanel-private/` خارج از `public_html` قرار می‌گیرند. Installer پوشه خصوصی `receipts` را نیز می‌سازد. اگر هاست اجازه ساخت پوشه خارج از webroot ندهد، نصب متوقف می‌شود؛ مجوز 777 ندهید.
+
+## ۵. تست نهایی
+
+1. صفحه اصلی فرم را باز کنید؛ نام آرایشگاه و خدمات باید نمایش داده شوند.
+2. یک خدمت انتخاب کنید؛ تقویم باید روزهای تعطیل و روزهای بدون ظرفیت را غیرفعال نشان دهد.
+3. یک روز باز انتخاب کنید؛ ساعت‌های گذشته و رزرو‌شده نباید قابل انتخاب باشند.
+4. یک رزرو بدون بیعانه آزمایش کنید.
+5. یک رزرو دارای بیعانه انجام دهید و تصویر JPG/PNG/WebP حداکثر ۵ مگابایت بفرستید.
+6. پس از ثبت موفق، فایل اصلی باید در پوشه خصوصی هاست با نام مبتنی بر کد پیگیری ذخیره شود.
+7. همان رسید باید در Storage خصوصی Supabase و جدول `appointment_receipts` ثبت شود و در اپ Nobat در بخش رسیدها قابل مشاهده باشد.
+8. کد پیگیری را در فرم بررسی کنید.
+
+پس از تست موفق، پوشه `installer` را حذف یا تغییرنام دهید.
+
+## ۶. رفتار همگام‌سازی
+
+- تقویم هر ۶۰ ثانیه تازه می‌شود.
+- ساعت‌های روز انتخاب‌شده هر ۱۵ ثانیه دوباره از Supabase خوانده می‌شوند.
+- هنگام برگشت کاربر به تب فرم، تقویم و ساعت‌ها دوباره بررسی می‌شوند.
+- قبل از ثبت، Edge Function ظرفیت را دوباره از دیتابیس می‌خواند و RPC اتمیک مانع ثبت هم‌زمان روی یک بازه می‌شود.
+
+این رفتار polling نزدیک‌به‌لحظه‌ای است. فرم عمومی مستقیماً به جدول‌های خصوصی Supabase Realtime وصل نمی‌شود.
+
+## ۷. نکات نگهداری
+
+- رسیدهای محلی در `/.formphp-cpanel-private/receipts/` نگهداری می‌شوند؛ این مسیر نباید از وب قابل دسترسی باشد.
+- نسخه Supabase برای نمایش در اپ لازم است؛ اپ فعلی با signed URL از Storage خصوصی `appointment-receipts` تصویر را می‌خواند.
+- فایل‌های قدیمی هاست را با سیاست نگهداری و فضای دیسک cPanel مدیریت کنید.
+- هیچ‌وقت Service Role Key را در Installer، config عمومی یا JavaScript قرار ندهید.
+
+## محدودیت
+
+این مخزن فقط فرم مشتری و نصب اتصال آن است. ساخت schema کامل Nobat، ایجاد کاربر مدیر، Deploy کردن Edge Function یا راه‌اندازی اپلیکیشن مدیریت را انجام نمی‌دهد. قبل از استفاده تجاری، تست زنده روی هاست و پروژه Supabase همان مشتری ضروری است.
