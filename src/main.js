@@ -356,9 +356,9 @@ async function waitForTurnstile(timeoutMs = 15000) {
   }
   return Boolean(window.turnstile);
 }
-function refreshAvailability() {
-  if (state.service) loadDates();
-  if (state.service && state.date) renderSlots();
+async function refreshAvailability() {
+  if (state.service) await loadDates();
+  if (state.service && state.date) await renderSlots();
 }
 function startRealtimeFallback() {
   if (state.realtimeFallbackTimer || state.realtimeConnected) return;
@@ -396,9 +396,8 @@ async function startLiveRefresh() {
       .on("broadcast", { event: "data_changed" }, ({ payload }) => {
         const table = String(payload?.table || "");
         if (["businesses", "business_settings", "services", "employees"].includes(table)) {
-          refreshCatalog();
-        }
-        if (["appointments", "appointment_services", "employee_working_hours", "business_holidays", "business_settings", "employees"].includes(table)) {
+          refreshCatalog().then(() => refreshAvailability());
+        } else if (["appointments", "appointment_services", "employee_working_hours", "business_holidays", "appointment_receipts"].includes(table)) {
           refreshAvailability();
         }
       })
