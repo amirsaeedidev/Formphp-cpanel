@@ -29,7 +29,8 @@ https://github.com/amirsaeedidev/nobat_pwa_solo/tree/cloudflare-form-integration
 3. فایل‌های این مخزن را در ریشه `public_html` همان دامنه آپلود و Extract کنید؛ نصب در ریشه دامنه توصیه می‌شود.
 4. از cPanel > MultiPHP Manager نسخه PHP 8.2 یا بالاتر را فعال کنید.
 5. افزونه‌های cURL، JSON و Fileinfo باید فعال باشند.
-6. در فایل `installer/INSTALLER-KEY.php` روی سرور، مقدار placeholder را با یک رمز تصادفی بلند عوض کنید. این مقدار را در GitHub commit نکنید.
+6. مقدار PHP `post_max_size` را حداقل 8M و `memory_limit` را حداقل 128M قرار دهید تا آپلود رسید ۵ مگابایتی در قالب JSON قطع نشود.
+7. در فایل `installer/INSTALLER-KEY.php` روی سرور، مقدار placeholder را با یک رمز تصادفی بلند عوض کنید. این مقدار را در GitHub commit نکنید.
 
 نمونه ساخت کلید تصادفی در ترمینال:
 `openssl rand -hex 32`
