@@ -2,7 +2,7 @@ const $ = (id) => document.getElementById(id);
 const state = {
   config: null, catalog: null, service: null, date: null, time: null,
   receipt: null, receiptData: null, turnstileId: null, turnstileToken: "",
-  busy: false, calendar: [], calendarRequest: 0, slotsRequest: 0, pollTimer: null,
+  busy: false, calendar: [], calendarRequest: 0, slotsRequest: 0, pollTimer: null, calendarPollTimer: null,
 };
 const money = (value) => new Intl.NumberFormat("fa-IR").format(Number(value || 0)) + " تومان";
 const fa = (value) => String(value).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
@@ -210,6 +210,7 @@ async function renderSlots() {
     if (!slots.length) {
       grid.innerHTML = `<p class="inline-alert">${result.holiday_title ? escapeHtml(result.holiday_title) : "برای این روز ساعت آزادی وجود ندارد."}</p>`;
       grid.hidden = false;
+      updateSubmit();
       return;
     }
     slots.forEach((slot) => {
@@ -246,6 +247,7 @@ async function renderSlots() {
     grid.hidden = false;
   } catch (error) {
     if (request !== state.slotsRequest) return;
+    state.time = null;
     $("emptyState").hidden = false;
     $("emptyState").querySelector("strong").textContent = "دریافت ساعت‌ها ناموفق بود";
     $("emptyState").querySelector("p").textContent = error.message;
@@ -322,11 +324,13 @@ async function waitForTurnstile(timeoutMs = 15000) {
 }
 function startLiveRefresh() {
   if (state.pollTimer) clearInterval(state.pollTimer);
+  if (state.calendarPollTimer) clearInterval(state.calendarPollTimer);
   state.pollTimer = setInterval(() => {
     if (document.visibilityState !== "visible") return;
     if (state.service && state.date) renderSlots();
     else if (state.service) loadDates();
-  }, 20000);
+  }, 15000);
+  state.calendarPollTimer = setInterval(() => {\n    if (document.visibilityState === "visible" && state.service) loadDates();\n  }, 60000);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
       if (state.service) loadDates();
