@@ -14,3 +14,33 @@
 .location-card-copy{display:flex;justify-content:space-between;gap:12px}
 .gallery-section[hidden],.location-section[hidden],.payment-section[hidden]{display:none}
 @media(max-width:480px){.gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tracking-form{grid-template-columns:1fr}.tracking-form button{width:100%}}
+
+
+/* Availability calendar and success motion */
+.date-card.is-closed,
+.date-card:disabled {
+  opacity: .48;
+  cursor: not-allowed;
+  filter: grayscale(.35);
+  border-style: dashed;
+}
+.date-reason {
+  display: block;
+  margin-top: 4px;
+  color: #9a6a6a;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.success-animation {
+  width: 132px;
+  height: 132px;
+  margin: 0 auto 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.success-animation-fallback {
+  color: #16834b;
+  font-size: 72px;
+  font-weight: 800;
+}
