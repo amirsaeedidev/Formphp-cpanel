@@ -1,0 +1,4 @@
+Options -Indexes
+<Files "INSTALLER-KEY.php">
+  Require all denied
+</Files>
