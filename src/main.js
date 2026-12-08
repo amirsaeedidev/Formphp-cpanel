@@ -88,7 +88,7 @@ function renderServices(services = []) {
   }).join("");
   grid.querySelectorAll("[data-service-id]").forEach((button) => button.addEventListener("click", () => {
     state.service = services.find((s) => String(s.id) === button.dataset.serviceId) || null;
-    state.date = null; state.time = null;
+    state.date = null; state.time = null; clearReceipt(true);
     grid.querySelectorAll("button").forEach((b) => { b.setAttribute("aria-pressed", String(b === button)); b.classList.toggle("is-selected", b === button); });
     renderPayment(); loadDates(); updateSubmit();
     $("serviceError").textContent = "";
@@ -133,8 +133,6 @@ async function loadDates() {
   const grid = $("dateGrid");
   grid.innerHTML = "";
   state.calendar = [];
-  state.date = null;
-  state.time = null;
   const service = state.service;
   if (!service) return;
   const request = ++state.calendarRequest;
@@ -145,7 +143,7 @@ async function loadDates() {
     const result = await api(`/api/calendar?service_id=${encodeURIComponent(service.id)}&start_date=${encodeURIComponent(today)}&days=${maxDays}`);
     if (request !== state.calendarRequest || service !== state.service) return;
     state.calendar = Array.isArray(result.dates) ? result.dates : [];
-    grid.innerHTML = "";
+    if (state.date && !state.calendar.some((day) => day.date === state.date && day.is_available === true)) { state.date = null; state.time = null; }\n    grid.innerHTML = "";
     if (!state.calendar.length) {
       grid.innerHTML = '<p class="inline-alert">در حال حاضر روزی برای رزرو در دسترس نیست.</p>';
       return;
@@ -158,7 +156,7 @@ async function loadDates() {
       button.dataset.date = iso;
       button.disabled = day.is_available !== true;
       button.classList.toggle("is-closed", day.is_available !== true);
-      button.setAttribute("aria-pressed", "false");
+      button.setAttribute("aria-pressed", String(iso === state.date));\n      button.classList.toggle("is-selected", iso === state.date);
       const label = index === 0 ? "امروز" : index === 1 ? "فردا" :
         fa(new Intl.DateTimeFormat("fa-IR", { weekday: "short", timeZone: state.catalog?.business?.timezone || "Asia/Tehran" }).format(new Date(iso + "T12:00:00Z")));
       button.setAttribute("aria-label", `${formatDate(iso)}، ${day.is_available ? "دارای ساعت آزاد" : (day.reason || "غیرقابل رزرو")}`);
