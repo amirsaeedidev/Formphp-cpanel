@@ -1,33 +1,48 @@
-# فرم رزرو DataDate — نسخه cPanel + Supabase
+# فرم مشتری DataDate — نسخه سبک cPanel + Supabase
 
-این مخزن نسخه مستقل فرم مشتری برای میزبانی روی هاست cPanel است. ظاهر و جریان فرم از نسخه Cloudflare در مخزن Formphp گرفته شده و برای cPanel از PHP به‌عنوان API proxy هم‌مبدأ استفاده می‌کند.
+این مخزن فقط فرم عمومی مشتری و نصب‌کننده اتصال همان فرم را نگه می‌دارد؛ پنل مدیریت آرایشگاه، داشبورد مرکزی، Installer چندمشتری و Worker کلودفلر در این نسخه وجود ندارند.
 
-## اجزای پروژه
-- `index.html`: فرم رزرو مشتری.
-- `src/main.js` و `src/styles.css`: منطق و استایل فرم.
-- `assets/`: فونت‌ها، آیکون‌ها، تصاویر و انیمیشن‌های فرم.
-- `api/index.php`: واسط PHP برای APIهای رزرو و پیگیری.
-- `installer/`: نصب‌کننده مرورگری برای ثبت تنظیمات اتصال Supabase.
+## اجزای اصلی
+- `index.html`: فرم مشتری با همان ظاهر و ساختار نسخه Cloudflare.
+- `src/main.js` و `src/styles.css`: انتخاب خدمت، تاریخ، ساعت، پرداخت، رسید و پیگیری.
+- `assets/`: فونت‌ها، آیکون‌ها، تصاویر و انیمیشن تأیید.
+- `api/index.php`: API واسط PHP در همان دامنه cPanel.
+- `installer/`: نصب‌کننده مرورگری برای ذخیره امن مشخصات اتصال.
+- `/.formphp-cpanel-private/`: پوشه خصوصی خارج از public_html برای تنظیمات و آرشیو اصلی رسیدها.
 
-## نصب
+## نصب و پیش‌نیاز
 راهنمای کامل: [INSTALL.fa.md](INSTALL.fa.md)
 
-پیش‌نیازها:
-- PHP 8.2 یا بالاتر
-- افزونه PHP cURL
-- HTTPS
-- پروژه Supabase مشتری با Migrationهای Nobat و Edge Function `public-booking` آماده
-- Turnstile Site Key و Secret Key که Secret آن باید در Supabase Edge Function Secrets ثبت شده باشد.
+- PHP 8.2+ با افزونه‌های cURL، JSON و Fileinfo
+- HTTPS فعال
+- پروژه Supabase همان آرایشگاه با Migrationهای Nobat و Edge Function عمومی `public-booking`
+- نسخه Edge Function دارای action جدید `calendar`
+- Turnstile Site Key و Secret؛ Secret در Supabase Function Secrets با نام `TURNSTILE_SECRET_KEY`
+
+## اتصال رسیدها
+هنگام ثبت رزرو دارای بیعانه:
+1. PHP تصویر را اعتبارسنجی می‌کند و نسخه اصلی را خارج از public_html روی هاست ذخیره می‌کند.
+2. همان تصویر برای Edge Function ارسال می‌شود.
+3. Edge Function آن را در Storage خصوصی Supabase با نام `appointment-receipts` نگه می‌دارد و ردیف `appointment_receipts` را ثبت می‌کند.
+4. اپلیکیشن فعلی از همین Storage خصوصی Supabase لینک موقت می‌سازد و رسید را نمایش می‌دهد.
+
+بنابراین فایل روی هاست هم آرشیو می‌شود و نسخه همگام Supabase برای نمایش در اپ باقی می‌ماند. اگر Storage خصوصی Supabase یا RPC ثبت رزرو درست تنظیم نشده باشد، رزرو دارای رسید موفق نمی‌شود.
+
+## به‌روزرسانی ظرفیت
+- روزهای تعطیل هفتگی و تاریخ‌های تعطیل از Supabase دریافت می‌شوند.
+- روزهای بدون ظرفیت در تقویم غیرفعال می‌شوند.
+- ساعت‌های گذشته و رزروهای هم‌پوشان از Edge Function محاسبه می‌شوند.
+- فرم ساعت‌های انتخاب‌شده را هر ۱۵ ثانیه و تقویم را هر ۶۰ ثانیه تازه می‌کند و هنگام بازگشت کاربر به صفحه هم دوباره بررسی می‌کند.
+- ثبت نهایی با RPC اتمیک Supabase انجام می‌شود؛ پس اگر دو نفر هم‌زمان یک ساعت را انتخاب کنند، فقط یک رزرو می‌تواند موفق شود.
+
+تازه‌سازی فرم polling نزدیک‌به‌لحظه‌ای است، نه اشتراک مستقیم Supabase Realtime در مرورگر عمومی. منبع حقیقت همچنان Supabase است.
 
 ## امنیت
-- فقط Supabase Publishable Key در تنظیمات فرم استفاده می‌شود.
-- Service Role Key هرگز در مرورگر یا cPanel config این فرم قرار نمی‌گیرد.
-- تنظیمات در `/.formphp-cpanel-private/config.php` خارج از `public_html` نگهداری می‌شود.
-- RLS و منطق رزرو/اعتبارسنجی در Supabase Edge Function باقی می‌ماند.
-- بعد از نصب موفق، پوشه installer را حذف یا تغییرنام دهید.
+- Service Role Key هرگز در مرورگر یا فایل تنظیمات cPanel قرار نمی‌گیرد.
+- فقط Publishable Key در PHP سرور برای فراخوانی Edge Function استفاده می‌شود.
+- فایل‌های رسید و config بیرون از webroot و با مجوز محدود نگهداری می‌شوند.
+- Edge Function اعتبارسنجی Turnstile، محدودیت درخواست و کنترل نهایی ظرفیت را انجام می‌دهد.
+- پس از نصب موفق، پوشه `installer` را حذف یا تغییرنام دهید.
 
-## API
-`GET /api/config`, `GET /api/catalog`, `GET /api/slots`, `POST /api/book`, `POST /api/lookup`.
-
-## محدودیت فعلی
-Installer فقط تنظیمات اتصال را ذخیره می‌کند؛ ساخت دیتابیس کامل Nobat و Deploy کردن Edge Function روی پروژه خالی Supabase را انجام نمی‌دهد. این نسخه تا اجرای تست رزرو واقعی روی هاست و پروژه آزمایشی، آماده تولید محسوب نمی‌شود.
+## وضعیت
+تست‌های نحوی PHP و JavaScript در GitHub Actions اجرا می‌شوند. تست زنده روی هاست واقعی و پروژه واقعی Supabase هنوز باید انجام شود؛ تا آن زمان این نسخه را برای انتشار عملیاتی نهایی تأیید نکنید.
