@@ -330,7 +330,9 @@ function startLiveRefresh() {
     if (state.service && state.date) renderSlots();
     else if (state.service) loadDates();
   }, 15000);
-  state.calendarPollTimer = setInterval(() => {\n    if (document.visibilityState === "visible" && state.service) loadDates();\n  }, 60000);
+  state.calendarPollTimer = setInterval(() => {
+    if (document.visibilityState === "visible" && state.service) loadDates();
+  }, 60000);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
       if (state.service) loadDates();
