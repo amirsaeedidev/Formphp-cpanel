@@ -2,7 +2,8 @@ const $ = (id) => document.getElementById(id);
 const state = {
   config: null, catalog: null, service: null, date: null, time: null,
   receipt: null, receiptData: null, turnstileId: null, turnstileToken: "",
-  busy: false, calendar: [], calendarRequest: 0, slotsRequest: 0, pollTimer: null, calendarPollTimer: null, catalogPollTimer: null,
+  busy: false, calendar: [], calendarRequest: 0, slotsRequest: 0,
+  realtimeClient: null, realtimeChannel: null, realtimeConnected: false, realtimeFallbackTimer: null,
 };
 const money = (value) => new Intl.NumberFormat("fa-IR").format(Number(value || 0)) + " تومان";
 const fa = (value) => String(value).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
@@ -355,31 +356,67 @@ async function waitForTurnstile(timeoutMs = 15000) {
   }
   return Boolean(window.turnstile);
 }
-function startLiveRefresh() {
-  if (state.pollTimer) clearInterval(state.pollTimer);
-  if (state.calendarPollTimer) clearInterval(state.calendarPollTimer);
-  if (state.catalogPollTimer) clearInterval(state.catalogPollTimer);
-  state.pollTimer = setInterval(() => {
-    if (document.visibilityState !== "visible") return;
-    if (state.service && state.date) renderSlots();
-    else if (state.service) loadDates();
+function refreshAvailability() {
+  if (state.service) loadDates();
+  if (state.service && state.date) renderSlots();
+}
+function startRealtimeFallback() {
+  if (state.realtimeFallbackTimer || state.realtimeConnected) return;
+  state.realtimeFallbackTimer = setInterval(() => {
+    if (document.visibilityState !== "visible" || state.realtimeConnected) return;
+    refreshAvailability();
+    refreshCatalog();
   }, 15000);
-  state.calendarPollTimer = setInterval(() => {
-    if (document.visibilityState === "visible" && state.service) loadDates();
-  }, 60000);
-  state.catalogPollTimer = setInterval(() => {
-    if (document.visibilityState === "visible") refreshCatalog();
-  }, 60000);
+}
+function stopRealtimeFallback() {
+  if (state.realtimeFallbackTimer) clearInterval(state.realtimeFallbackTimer);
+  state.realtimeFallbackTimer = null;
+}
+async function startLiveRefresh() {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
       refreshCatalog();
-      if (state.service && state.date) renderSlots();
+      refreshAvailability();
     }
   });
   window.addEventListener("focus", () => {
     refreshCatalog();
-    if (state.service && state.date) renderSlots();
+    refreshAvailability();
   });
+
+  try {
+    // Public channel broadcasts only table names/operations, never customer data.
+    const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2.57.4?bundle");
+    state.realtimeClient = createClient(state.config.supabaseUrl, state.config.publishableKey, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      realtime: { params: { eventsPerSecond: 5 } },
+    });
+    state.realtimeChannel = state.realtimeClient
+      .channel("public-booking:updates", { config: { broadcast: { self: false } } })
+      .on("broadcast", { event: "data_changed" }, ({ payload }) => {
+        const table = String(payload?.table || "");
+        if (["businesses", "business_settings", "services", "employees"].includes(table)) {
+          refreshCatalog();
+        }
+        if (["appointments", "appointment_services", "employee_working_hours", "business_holidays", "business_settings", "employees"].includes(table)) {
+          refreshAvailability();
+        }
+      })
+      .subscribe((status) => {
+        const connected = status === "SUBSCRIBED";
+        state.realtimeConnected = connected;
+        if (connected) {
+          stopRealtimeFallback();
+          refreshCatalog();
+          refreshAvailability();
+        } else {
+          startRealtimeFallback();
+        }
+      });
+  } catch (error) {
+    console.warn("[BookingForm] Supabase Realtime unavailable; using safe polling fallback.", error);
+    startRealtimeFallback();
+  }
 }
 function playSuccessAnimation() {
   const container = $("successAnimation");
@@ -415,7 +452,7 @@ async function init() {
     if(!state.config.configured)throw new Error("فرم در Cloudflare یا Supabase به‌درستی پیکربندی نشده است.");
     const catalog=await api("/api/catalog");state.catalog=catalog;renderBrand(catalog.business||{});renderServices(catalog.services||[]);
     if(await waitForTurnstile())renderTurnstile();else{$("bookingUnavailable").hidden=false;$("bookingUnavailable").textContent="بارگذاری تأیید امنیتی انجام نشد؛ صفحه را تازه‌سازی کنید.";}
-    startLiveRefresh();
+    await startLiveRefresh();
   } catch(error) {
     $("bookingUnavailable").hidden=false;$("bookingUnavailable").textContent=error.message;
     $("serviceGrid").innerHTML="";
