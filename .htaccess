@@ -1,7 +1,10 @@
 Options -Indexes
 RewriteEngine On
-RewriteRule ^api/(config|catalog|slots|book|lookup)/?$ api/index.php [QSA,L]
+RewriteRule ^api/(config|catalog|calendar|slots|book|lookup)/?$ api/index.php [QSA,L]
 
 <FilesMatch "^(\.env|\.git|README\.md)$">
   Require all denied
 </FilesMatch>
+
+# Never expose repository metadata or hidden files.
+RedirectMatch 404 /\\.(git|env)(/|$)
