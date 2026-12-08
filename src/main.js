@@ -2,7 +2,7 @@ const $ = (id) => document.getElementById(id);
 const state = {
   config: null, catalog: null, service: null, date: null, time: null,
   receipt: null, receiptData: null, turnstileId: null, turnstileToken: "",
-  busy: false, calendar: [], calendarRequest: 0, slotsRequest: 0, pollTimer: null, calendarPollTimer: null,
+  busy: false, calendar: [], calendarRequest: 0, slotsRequest: 0, pollTimer: null, calendarPollTimer: null, catalogPollTimer: null,
 };
 const money = (value) => new Intl.NumberFormat("fa-IR").format(Number(value || 0)) + " تومان";
 const fa = (value) => String(value).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
@@ -86,14 +86,12 @@ function renderServices(services = []) {
       <em class="service-hours">${image ? "دارای تصویر خدمت" : ""}</em>
     </button>`;
   }).join("");
-  grid.querySelectorAll("[data-service-id]").forEach((button) => button.addEventListener("click", () => {
+  grid.querySelectorAll("[data-service-id]").forEach((button) => {\n    const selected = String(state.service?.id || "") === button.dataset.serviceId;\n    button.setAttribute("aria-pressed", String(selected));\n    button.classList.toggle("is-selected", selected);\n    button.addEventListener("click", () => {
     state.service = services.find((s) => String(s.id) === button.dataset.serviceId) || null;
     state.date = null; state.time = null; clearReceipt(true);
     grid.querySelectorAll("button").forEach((b) => { b.setAttribute("aria-pressed", String(b === button)); b.classList.toggle("is-selected", b === button); });
     renderPayment(); loadDates(); updateSubmit();
-    $("serviceError").textContent = "";
-  }));
-}
+    $("serviceError").textContent = "";\n    });\n  });\n}
 function renderPayment() {
   const service = state.service;
   if (!service) { $("paymentSection").hidden = true; return; }
@@ -315,6 +313,34 @@ async function submitTracking(event) {
   } catch(error){$("trackingResult").hidden=false;$("trackingResult").textContent="نوبتی با این کد پیدا نشد یا کد معتبر نیست.";}
   finally{if(state.turnstileId!==null&&window.turnstile){window.turnstile.reset(state.turnstileId);state.turnstileToken="";}updateSubmit();}
 }
+async function refreshCatalog() {
+  const selectedId = state.service?.id ? String(state.service.id) : null;
+  try {
+    const catalog = await api("/api/catalog");
+    state.catalog = catalog;
+    renderBrand(catalog.business || {});
+    renderServices(catalog.services || []);
+    if (selectedId) {
+      const updated = (catalog.services || []).find((item) => String(item.id) === selectedId);
+      if (updated) {
+        state.service = updated;
+        if (Number(updated.deposit_toman || 0) <= 0) clearReceipt(true);
+        renderPayment();
+        loadDates();
+      } else {
+        state.service = null;
+        state.date = null;
+        state.time = null;
+        clearReceipt(true);
+        $("dateGrid").innerHTML = "";
+        $("timeGrid").hidden = true;
+        updateSubmit();
+      }
+    }
+  } catch (error) {
+    toast("به‌روزرسانی اطلاعات آرایشگاه ناموفق بود.");
+  }
+}
 async function waitForTurnstile(timeoutMs = 15000) {
   const started = Date.now();
   while (!window.turnstile && Date.now() - started < timeoutMs) {
@@ -324,25 +350,19 @@ async function waitForTurnstile(timeoutMs = 15000) {
 }
 function startLiveRefresh() {
   if (state.pollTimer) clearInterval(state.pollTimer);
-  if (state.calendarPollTimer) clearInterval(state.calendarPollTimer);
-  state.pollTimer = setInterval(() => {
+  if (state.calendarPollTimer) clearInterval(state.calendarPollTimer);\n  if (state.catalogPollTimer) clearInterval(state.catalogPollTimer);\n  state.pollTimer = setInterval(() => {
     if (document.visibilityState !== "visible") return;
     if (state.service && state.date) renderSlots();
     else if (state.service) loadDates();
   }, 15000);
-  state.calendarPollTimer = setInterval(() => {
-    if (document.visibilityState === "visible" && state.service) loadDates();
-  }, 60000);
+  state.calendarPollTimer = setInterval(() => {\n    if (document.visibilityState === "visible" && state.service) loadDates();\n  }, 60000);\n  state.catalogPollTimer = setInterval(() => {\n    if (document.visibilityState === "visible") refreshCatalog();\n  }, 60000);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
-      if (state.service) loadDates();
+      refreshCatalog();
       if (state.service && state.date) renderSlots();
     }
   });
-  window.addEventListener("focus", () => {
-    if (state.service) loadDates();
-    if (state.service && state.date) renderSlots();
-  });
+  window.addEventListener("focus", () => {\n    refreshCatalog();\n    if (state.service && state.date) renderSlots();\n  });
 }
 function playSuccessAnimation() {
   const container = $("successAnimation");
