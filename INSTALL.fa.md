@@ -6,7 +6,7 @@
 
 1. پروژه همان آرایشگاه را در Supabase باز کنید.
 2. Migrationهای شاخه `cloudflare-form-integration` در مخزن `nobat_pwa_solo` را اعمال کنید؛ به‌خصوص Migration رسیدها و `20261208100000_cloudflare_public_booking_hardening.sql`.
-3. برای همگام‌سازی لحظه‌ای فرم، Migration جدید `20261209010000_public_booking_realtime_broadcast.sql` را از شاخه `realtime-booking` نیز اجرا کنید. این Migration فقط اعلان عمومیِ نام جدول و نوع تغییر را Broadcast می‌کند؛ اطلاعات مشتری ارسال نمی‌شود.
+3. برای همگام‌سازی لحظه‌ای فرم، Migration جدید `20261209010000_public_booking_realtime_broadcast.sql` را از شاخه `cloudflare-form-integration` نیز اجرا کنید. این Migration فقط اعلان عمومیِ نام جدول و نوع تغییر را Broadcast می‌کند؛ اطلاعات مشتری ارسال نمی‌شود.
 4. Edge Function به نام `public-booking` را از فایل `supabase/functions/public-booking/index.ts` در همان شاخه Deploy کنید. نسخه فعلی باید action جدید `calendar` را داشته باشد.
 5. در Edge Function Secrets مقدار `TURNSTILE_SECRET_KEY` را با Secret مربوط به دامنه فرم ثبت کنید.
 6. مطمئن شوید Storage خصوصی `appointment-receipts` ساخته شده و Migration مربوط به جدول `appointment_receipts` اجرا شده است.
