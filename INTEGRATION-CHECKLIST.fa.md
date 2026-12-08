@@ -7,7 +7,7 @@
 - [ ] Migrationهای لازم Nobat، جدول appointment_receipts و RPCهای رزرو اجرا شده‌اند.
 - [ ] Edge Function با نام `public-booking` از شاخه `cloudflare-form-integration` Deploy شده است.
 - [ ] نسخه Edge Function شامل action جدید `calendar` و کنترل `max_per_day` است.
-- [ ] Migration `20261209010000_public_booking_realtime_broadcast.sql` از شاخه `realtime-booking` اجرا شده است.
+- [ ] Migration `20261209010000_public_booking_realtime_broadcast.sql` از شاخه `cloudflare-form-integration` اجرا شده است.
 - [ ] سرویس Supabase Realtime در پروژه فعال است.
 - [ ] Secret با نام `TURNSTILE_SECRET_KEY` در Supabase Function Secrets تنظیم شده است.
 - [ ] Storage خصوصی `appointment-receipts` فعال است.
