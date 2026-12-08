@@ -54,10 +54,50 @@ function testPublicBooking(string $url, string $key, string $slug): array {
         $code = is_array($data) ? (string)($data['error'] ?? '') : '';
         return [false, 'Supabase یا Edge Function پاسخ معتبر نداد (HTTP ' . $status . ($code ? '، ' . $code : '') . ').'];
     }
-    if (empty($data['business']['name']) || !is_array($data['services'] ?? null)) {
-        return [false, 'اتصال برقرار شد، اما اطلاعات آرایشگاه یا فهرست خدمات پیدا نشد. Slug را بررسی کنید.'];
+    if (empty($data['business']['name']) || !is_array($data['services'] ?? null) || empty($data['services'])) {
+        return [false, 'اتصال برقرار شد، اما آرایشگاه حداقل یک خدمت فعال ندارد یا Slug اشتباه است.'];
     }
-    return [true, 'اتصال Supabase و اطلاعات آرایشگاه تأیید شد.'];
+
+    $serviceId = (string)($data['services'][0]['id'] ?? '');
+    if ($serviceId === '') return [false, 'شناسه خدمت فعال از Supabase دریافت نشد.'];
+    try {
+        $timezone = new DateTimeZone((string)($data['business']['timezone'] ?? 'Asia/Tehran'));
+    } catch (Throwable $e) {
+        $timezone = new DateTimeZone('Asia/Tehran');
+    }
+    $today = (new DateTimeImmutable('now', $timezone))->format('Y-m-d');
+    $calendarUrl = rtrim($url, '/') . '/functions/v1/public-booking?' . http_build_query([
+        'action' => 'calendar',
+        'slug' => $slug,
+        'service_id' => $serviceId,
+        'start_date' => $today,
+        'days' => 1,
+    ]);
+    $calendarCurl = curl_init($calendarUrl);
+    curl_setopt_array($calendarCurl, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_FOLLOWLOCATION => false,
+        CURLOPT_CONNECTTIMEOUT => 8,
+        CURLOPT_TIMEOUT => 20,
+        CURLOPT_HTTPHEADER => [
+            'apikey: ' . $key,
+            'Authorization: Bearer ' . $key,
+            'Accept: application/json',
+        ],
+        CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+        CURLOPT_SSL_VERIFYPEER => true,
+        CURLOPT_SSL_VERIFYHOST => 2,
+    ]);
+    $calendarResponse = curl_exec($calendarCurl);
+    $calendarStatus = (int)curl_getinfo($calendarCurl, CURLINFO_RESPONSE_CODE);
+    curl_close($calendarCurl);
+    $calendarData = is_string($calendarResponse) ? json_decode($calendarResponse, true) : null;
+    if ($calendarResponse === false || $calendarStatus < 200 || $calendarStatus >= 300 ||
+        !is_array($calendarData) || !is_array($calendarData['dates'] ?? null)) {
+        return [false, 'نسخه Edge Function هنوز API تقویم را ندارد یا اطلاعات ساعات کاری/تعطیلات قابل خواندن نیست. نسخه جدید public-booking را Deploy کنید.'];
+    }
+
+    return [true, 'اتصال Supabase، خدمات و API تقویم تأیید شد.'];
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
