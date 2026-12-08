@@ -51,7 +51,7 @@ https://github.com/amirsaeedidev/nobat_pwa_solo/tree/cloudflare-form-integration
 | Booking Slug | مقدار public_slug آرایشگاه |
 | Turnstile Site Key | Site Key دامنه فرم |
 
-با زدن دکمه، Installer به Edge Function درخواست واقعی `catalog` می‌فرستد و نام آرایشگاه و فهرست خدمات را بررسی می‌کند. فقط در صورت موفقیت، تنظیمات را ذخیره می‌کند.
+با زدن دکمه، Installer به Edge Function درخواست واقعی `catalog` و `calendar` می‌فرستد؛ نام آرایشگاه، وجود حداقل یک خدمت و پاسخ تقویم را بررسی می‌کند. فقط در صورت موفقیت، تنظیمات را ذخیره می‌کند.
 
 تنظیمات در پوشه `/.formphp-cpanel-private/` خارج از `public_html` قرار می‌گیرند. Installer پوشه خصوصی `receipts` را نیز می‌سازد. اگر هاست اجازه ساخت پوشه خارج از webroot ندهد، نصب متوقف می‌شود؛ مجوز 777 ندهید.
 
