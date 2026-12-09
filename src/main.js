@@ -154,7 +154,7 @@ async function loadDates() {
   try {
     const result = await api(`/api/calendar?${query.toString()}`);
     if (request !== state.calendarRequest || String(state.service?.id || "") !== serviceId) return;
-    state.calendar = Array.isArray(result.dates) ? result.dates.filter((day) => /^\\d{4}-\\d{2}-\\d{2}$/.test(String(day.date || ""))) : [];
+    state.calendar = Array.isArray(result.dates) ? result.dates.filter((day) => /^\d{4}-\d{2}-\d{2}$/.test(String(day.date || ""))) : [];
     if (state.date && !state.calendar.some((day) => day.date === state.date && day.is_available === true)) { state.date = null; state.time = null; }
     grid.innerHTML = "";
     if (!state.calendar.length) {
