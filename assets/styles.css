@@ -519,3 +519,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .time-card .slot-time small.slot-until { display: block; direction: ltr; margin-top: 3px; color: rgba(22,21,19,.55); font-size: 11px; font-weight: 750; text-align: right; }
 .time-card.is-selected .slot-time small.slot-until { color: rgba(255,255,255,.85); }
 .time-card.is-past .slot-time small.slot-until { color: #777; }
+
+
+/* Service photos returned by the public catalog API. */
+.service-card-image{grid-column:1/-1;width:100%;height:142px;object-fit:cover;border-radius:12px;background:#f1ece7;display:block}
+.service-card:has(.service-card-image){overflow:hidden}
+@media(max-width:480px){.service-card-image{height:124px}}
