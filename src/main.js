@@ -140,15 +140,21 @@ async function loadDates() {
   grid.innerHTML = "";
   state.calendar = [];
   const service = state.service;
-  if (!service) return;
+  if (!service?.id) {
+    grid.innerHTML = '<p class="inline-alert">برای دیدن روزهای قابل رزرو، ابتدا یک خدمت انتخاب کنید.</p>';
+    return;
+  }
+  const serviceId = String(service.id);
   const request = ++state.calendarRequest;
   const today = salonDate();
-  const maxDays = Math.min(60, Math.max(1, Number(state.catalog?.max_advance_days ?? 30) + 1));
+  const configuredDays = Number(state.catalog?.max_advance_days);
+  const maxDays = Math.min(60, Math.max(1, Number.isFinite(configuredDays) && configuredDays > 0 ? configuredDays + 1 : 30));
+  const query = new URLSearchParams({ service_id: serviceId, start_date: today, days: String(maxDays) });
   grid.innerHTML = '<div class="option-skeleton"></div><div class="option-skeleton"></div>';
   try {
-    const result = await api(`/api/calendar?service_id=${encodeURIComponent(service.id)}&start_date=${encodeURIComponent(today)}&days=${maxDays}`);
-    if (request !== state.calendarRequest || service !== state.service) return;
-    state.calendar = Array.isArray(result.dates) ? result.dates : [];
+    const result = await api(`/api/calendar?${query.toString()}`);
+    if (request !== state.calendarRequest || String(state.service?.id || "") !== serviceId) return;
+    state.calendar = Array.isArray(result.dates) ? result.dates.filter((day) => /^\\d{4}-\\d{2}-\\d{2}$/.test(String(day.date || ""))) : [];
     if (state.date && !state.calendar.some((day) => day.date === state.date && day.is_available === true)) { state.date = null; state.time = null; }
     grid.innerHTML = "";
     if (!state.calendar.length) {
@@ -334,7 +340,6 @@ async function refreshCatalog() {
         state.service = updated;
         if (Number(updated.deposit_toman || 0) <= 0) clearReceipt(true);
         renderPayment();
-        loadDates();
       } else {
         state.service = null;
         state.date = null;
@@ -362,10 +367,10 @@ async function refreshAvailability() {
 }
 function startRealtimeFallback() {
   if (state.realtimeFallbackTimer || state.realtimeConnected) return;
-  state.realtimeFallbackTimer = setInterval(() => {
+  state.realtimeFallbackTimer = setInterval(async () => {
     if (document.visibilityState !== "visible" || state.realtimeConnected) return;
-    refreshAvailability();
-    refreshCatalog();
+    await refreshCatalog();
+    await refreshAvailability();
   }, 15000);
 }
 function stopRealtimeFallback() {
@@ -375,13 +380,11 @@ function stopRealtimeFallback() {
 async function startLiveRefresh() {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
-      refreshCatalog();
-      refreshAvailability();
+      refreshCatalog().then(refreshAvailability);
     }
   });
   window.addEventListener("focus", () => {
-    refreshCatalog();
-    refreshAvailability();
+    refreshCatalog().then(refreshAvailability);
   });
 
   try {
