@@ -81,10 +81,10 @@ function renderServices(services = []) {
   grid.innerHTML = services.map((service) => {
     const image = safeUrl(service.image_url);
     return `<button type="button" class="service-card" data-service-id="${escapeHtml(service.id)}" aria-pressed="false">
+      ${image ? `<img class="service-card-image" src="${escapeHtml(image)}" alt="${escapeHtml(service.title || "تصویر خدمت")}" loading="lazy">` : ""}
       <strong>${escapeHtml(service.title || "خدمت")}</strong>
       <span>${escapeHtml(service.description || (fa(service.duration_minutes || 0) + " دقیقه"))}</span>
       <b>${money(service.price_toman)}</b>
-      <em class="service-hours">${image ? "دارای تصویر خدمت" : ""}</em>
     </button>`;
   }).join("");
   grid.querySelectorAll("[data-service-id]").forEach((button) => {
