@@ -195,9 +195,20 @@ async function loadDates() {
       grid.append(button);
     });
   } catch (error) {
-    if (request !== state.calendarRequest) return;
-    grid.innerHTML = '<p class="inline-alert">دریافت روزهای قابل رزرو ناموفق بود. اتصال را بررسی و دوباره تلاش کنید.</p>';
-    toast(error.message);
+    if (request !== state.calendarRequest || String(state.service?.id || "") !== serviceId) return;
+    grid.innerHTML = "";
+    const alert = document.createElement("div");
+    alert.className = "inline-alert";
+    alert.textContent = "دریافت روزهای قابل رزرو ناموفق بود. اتصال را بررسی کنید و دوباره تلاش کنید.";
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.className = "dark-pill";
+    retry.textContent = "تلاش دوباره";
+    retry.addEventListener("click", loadDates);
+    alert.append(document.createElement("br"), retry);
+    grid.append(alert);
+    console.error("[BookingForm] Calendar request failed:", error);
+    toast(error.message || "دریافت تقویم ناموفق بود.");
   }
 }
 async function renderSlots() {
