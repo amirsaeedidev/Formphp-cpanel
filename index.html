@@ -23,6 +23,9 @@
           <small id="brandSubtitle" hidden></small>
         </span>
       </a>
+      <button id="locationOpen" class="location-open-button" type="button" aria-haspopup="dialog" aria-controls="locationSheet" hidden>
+        <span aria-hidden="true">⌖</span><span>موقعیت مجموعه</span>
+      </button>
       <a id="instagramLink" class="social-button is-disabled" hidden target="_blank" rel="noopener noreferrer">
         <img src="/assets/icons/instagram.svg" width="20" height="20" alt=""><span>اینستاگرام</span>
       </a>
@@ -111,8 +114,25 @@
 
     <section id="locationSection" class="location-section" hidden>
       <div class="location-heading"><span>موقعیت مجموعه</span><h2 id="locationTitle">مسیریابی تا آرایشگاه</h2><p id="locationAddress"></p></div>
-      <a id="locationLink" class="location-card" target="_blank" rel="noopener noreferrer"><span class="location-card-copy"><strong>نمایش مسیر روی نقشه</strong><span>بازکردن مسیریاب</span></span></a>
+      <button id="locationSectionOpen" class="location-card" type="button"><span class="location-card-copy"><strong>مشاهده موقعیت و مسیرها</strong><span>بازکردن پنجره شیشه‌ای موقعیت</span></span><span class="location-card-arrow" aria-hidden="true">←</span></button>
     </section>
+
+    <div id="locationSheetBackdrop" class="location-sheet-backdrop" hidden>
+      <section id="locationSheet" class="location-sheet glass-liquid" role="dialog" aria-modal="true" aria-labelledby="locationSheetTitle" aria-describedby="locationSheetAddress">
+        <div class="location-sheet-grabber" aria-hidden="true"></div>
+        <header class="location-sheet-header">
+          <div><span class="location-sheet-kicker">مسیریابی</span><h2 id="locationSheetTitle">موقعیت مجموعه</h2></div>
+          <button id="locationClose" class="location-sheet-close" type="button" aria-label="بستن پنجره موقعیت">×</button>
+        </header>
+        <div id="locationSheetImageWrap" class="location-sheet-image-wrap" hidden>
+          <img id="locationSheetImage" alt="تصویر موقعیت مجموعه" loading="lazy">
+        </div>
+        <p id="locationSheetAddress" class="location-sheet-address"></p>
+        <div class="location-sheet-divider"></div>
+        <div class="location-sheet-links-heading">انتخاب مسیریاب</div>
+        <div id="locationSheetLinks" class="location-sheet-links"></div>
+      </section>
+    </div>
 
     <section class="tracking-section">
       <div class="section-heading"><h2>پیگیری نوبت</h2><p>با کد پیگیری، وضعیت درخواست خود را مشاهده کنید.</p></div>
