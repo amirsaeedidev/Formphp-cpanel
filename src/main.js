@@ -63,10 +63,43 @@ function renderBrand(business = {}) {
     }).join("");
   }
   const location = business.location || {};
-  if (location.address) {
-    $("locationSection").hidden = false; $("locationAddress").textContent = location.address;
-    const lat = Number(location.latitude), lng = Number(location.longitude);
-    $("locationLink").href = Number.isFinite(lat) && Number.isFinite(lng) ? `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location.address)}`;
+  const latitude = Number(location.latitude), longitude = Number(location.longitude);
+  const hasCoordinates = Number.isFinite(latitude) && Number.isFinite(longitude) &&
+    latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180;
+  const hasLocation = Boolean(String(location.address || "").trim() || hasCoordinates || safeUrl(location.image_url));
+  $("locationSection").hidden = !hasLocation;
+  $("locationOpen").hidden = !hasLocation;
+  if (hasLocation) {
+    $("locationTitle").textContent = `مسیریابی تا ${name}`;
+    $("locationAddress").textContent = location.address || "موقعیت جغرافیایی مجموعه";
+    $("locationSheetTitle").textContent = `موقعیت ${name}`;
+    $("locationSheetAddress").textContent = location.address || "برای مشاهده مسیر، یکی از مسیریاب‌ها را انتخاب کنید.";
+    const imageUrl = safeUrl(location.image_url);
+    $("locationSheetImageWrap").hidden = !imageUrl;
+    if (imageUrl) $("locationSheetImage").src = imageUrl;
+    else $("locationSheetImage").removeAttribute("src");
+
+    const labels = { google: "Google Maps", neshan: "نشان", balad: "بلد", waze: "Waze", snapp: "اسنپ", tapsi: "تپسی" };
+    const links = location.links && typeof location.links === "object" ? location.links : {};
+    const linkItems = Object.entries(links).map(([key, value]) => {
+      const url = safeUrl(typeof value === "string" ? value : value?.url);
+      return url ? { key, label: labels[key] || "مسیریاب", url } : null;
+    }).filter(Boolean);
+    if (!linkItems.length) {
+      const destination = hasCoordinates
+        ? `${latitude},${longitude}`
+        : String(location.address || "");
+      if (destination) linkItems.push({
+        key: "google",
+        label: "Google Maps",
+        url: hasCoordinates
+          ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`
+          : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(destination)}`
+      });
+    }
+    $("locationSheetLinks").innerHTML = linkItems.map((item) =>
+      `<a class="location-sheet-link" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer"><span class="location-sheet-link-icon" aria-hidden="true">⌖</span><span>${escapeHtml(item.label)}</span><span class="location-sheet-link-arrow" aria-hidden="true">↗</span></a>`
+    ).join("") || '<p class="location-sheet-empty">هنوز لینک مسیریابی برای این مجموعه ثبت نشده است.</p>';
   }
 }
 function safeUrl(value) {
@@ -110,7 +143,11 @@ function renderPayment() {
   $("servicePrice").textContent = money(service.price_toman);
   $("depositPrice").textContent = money(deposit);
   const payment = state.catalog?.business?.payment || {};
-  if (payment.enabled !== true) {
+  // Keep the Cloudflare form's card-to-card display contract, but tolerate
+  // older catalog responses that provide card details without an enabled flag.
+  const paymentEnabled = payment.enabled === true ||
+    (payment.enabled == null && Boolean(payment.card_number || payment.sheba));
+  if (!paymentEnabled) {
     $("uploaderWrap").hidden = false;
     $("uploadArea").hidden = true;
     $("paymentCard").hidden = true;
@@ -125,9 +162,9 @@ function renderPayment() {
   $("paymentInstructions").textContent = payment.instructions || "";
   if (payment.card_number || payment.sheba) {
     $("paymentCard").hidden = false;
-    $("bankName").textContent = payment.bank_name || "اطلاعات واریز";
+    $("bankName").textContent = payment.bank_name || payment.card_label || "اطلاعات واریز";
     $("accountNumberLabel").textContent = payment.card_number ? "شماره کارت" : "شماره شبا";
-    $("cardNumber").textContent = payment.card_number || payment.sheba;
+    $("cardNumber").textContent = payment.card_number ? en(payment.card_number).replace(/\\D/g, "").replace(/(\\d{4})(?=\\d)/g, "$1 ") : payment.sheba;
     $("cardHolder").textContent = payment.card_holder || payment.account_holder || "—";
     $("copyCard").textContent = payment.card_number ? "کپی شماره کارت" : "کپی شماره شبا";
   } else {
@@ -447,7 +484,31 @@ function playSuccessAnimation() {
     container.textContent = "✓";
   }
 }
+function openLocationSheet() {
+  const backdrop = $("locationSheetBackdrop");
+  if (!backdrop || backdrop.hidden) return;
+  backdrop.hidden = false;
+  document.body.classList.add("location-sheet-open");
+  requestAnimationFrame(() => backdrop.classList.add("is-open"));
+  $("locationClose").focus();
+}
+function closeLocationSheet() {
+  const backdrop = $("locationSheetBackdrop");
+  if (!backdrop || backdrop.hidden) return;
+  backdrop.classList.remove("is-open");
+  document.body.classList.remove("location-sheet-open");
+  window.setTimeout(() => { backdrop.hidden = true; $("locationOpen").focus(); }, 260);
+}
 async function init() {
+  $("locationOpen").addEventListener("click", openLocationSheet);
+  $("locationSectionOpen").addEventListener("click", openLocationSheet);
+  $("locationClose").addEventListener("click", closeLocationSheet);
+  $("locationSheetBackdrop").addEventListener("click", (event) => {
+    if (event.target === $("locationSheetBackdrop")) closeLocationSheet();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeLocationSheet();
+  });
   $("bookingForm").addEventListener("submit",submitBooking);
   $("trackingForm").addEventListener("submit",submitTracking);
   $("receiptInput").addEventListener("change",async(event)=>{
@@ -458,7 +519,7 @@ async function init() {
     $("receiptPreview").hidden=false;$("uploadArea").hidden=true;$("receiptError").textContent="";
   });
   $("removeReceipt").addEventListener("click",()=>{if(state.receiptPreviewUrl)URL.revokeObjectURL(state.receiptPreviewUrl);state.receiptPreviewUrl=null;state.receipt=null;state.receiptData=null;$("receiptInput").value="";$("previewImage").removeAttribute("src");$("receiptPreview").hidden=true;$("uploadArea").hidden=false;});
-  $("copyCard").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(en($("cardNumber").textContent));toast($("accountNumberLabel").textContent+" کپی شد.");}catch{toast("کپی در این مرورگر در دسترس نیست.");}});
+  $("copyCard").addEventListener("click",async()=>{try{const raw=en($("cardNumber").textContent);const value=$("accountNumberLabel").textContent.includes("کارت")?raw.replace(/\\D/g,""):raw.replace(/\\s/g,"");await navigator.clipboard.writeText(value);toast($("accountNumberLabel").textContent+" کپی شد.");}catch{toast("کپی در این مرورگر در دسترس نیست.");}});
   $("copyAmount").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(en($("rialAmount").textContent));toast("مبلغ کپی شد.");}catch{toast("کپی در این مرورگر در دسترس نیست.");}});
   try {
     state.config=await api("/api/config");
