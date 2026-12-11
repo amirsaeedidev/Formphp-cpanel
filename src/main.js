@@ -85,7 +85,8 @@ function applyFormTheme(themeId) {
 }
 
 function renderBrand(business = {}) {
-  applyFormTheme(business.form?.theme_id || "pastel_pink");
+  const previewTheme = PREVIEW_MODE ? new URLSearchParams(location.search).get("theme") : null;
+  applyFormTheme(previewTheme || business.form?.theme_id || "pastel_pink");
   const name = business.name || "آرایشگاه";
   $("brandName").textContent = name; $("pageTitle").textContent = business.form?.title || "نوبت خود را ثبت کنید";
   $("pageSubtitle").textContent = business.form?.subtitle || "خدمت، روز و ساعت مناسب خود را انتخاب کنید.";
