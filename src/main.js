@@ -39,7 +39,7 @@ const previewCatalog = {
     name: "آرایشگاه دیتادیت",
     instagram_url: "https://instagram.com/",
     form: { theme_id: "pastel_pink", title: "نوبت خود را آنلاین رزرو کنید", subtitle: "خدمت، روز و ساعت مناسب خود را انتخاب کنید." },
-    location: { address: "تهران، خیابان ولیعصر، یک آدرس نمایشی", latitude: 35.7219, longitude: 51.3347, image_url: "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=1000", links: { google: "https://maps.google.com/" } },
+    location: { address: "تهران، خیابان نمونه، پلاک ۱۲ (اطلاعات ساختگی برای تست)", latitude: 35.7000, longitude: 51.4000, image_url: "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=1000" },
     gallery: ["https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=800","https://images.unsplash.com/photo-1621605815971-fbc98d665033?w=800"],
     payment: { enabled: true, bank_name: "بانک نمونه", card_number: "0000 0000 0000 0000", card_holder: "اطلاعات نمایشی", instructions: "این شماره کارت صرفاً برای پیش‌نمایش رابط کاربری است." }
   },
