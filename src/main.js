@@ -104,7 +104,7 @@ function renderBrand(business = {}) {
   const location = business.location || {};
   const latitude = Number(location.latitude), longitude = Number(location.longitude);
   const hasCoordinates = Number.isFinite(latitude) && Number.isFinite(longitude) &&
-    latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180;
+    latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180 && !(latitude === 0 && longitude === 0);
   const hasLocation = Boolean(String(location.address || "").trim() || hasCoordinates || safeUrl(location.image_url));
   $("locationSection").hidden = !hasLocation;
   if (hasLocation) {
