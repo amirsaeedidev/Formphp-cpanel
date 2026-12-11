@@ -64,15 +64,24 @@ function formatDate(iso) {
 }
 function applyFormTheme(themeId) {
   const themes = {
-    pastel_pink: { brass: "#C45C87", clay: "#A64D72", pine: "#8C4565" },
-    cream_brown: { brass: "#C69249", clay: "#9E5541", pine: "#154038" },
-    white: { brass: "#64748B", clay: "#475569", pine: "#334155" },
+    pastel_pink: { brass: "#D98EAD", clay: "#A64D72", pine: "#8C4565", ink: "#493541", smoke: "#FFF7FA", line: "rgba(73,53,65,.12)", muted: "rgba(73,53,65,.62)", dark: false },
+    cream_brown: { brass: "#C69249", clay: "#9E5541", pine: "#154038", ink: "#2B211B", smoke: "#F7F0E7", line: "rgba(43,33,27,.12)", muted: "rgba(43,33,27,.60)", dark: false },
+    purple: { brass: "#9B78D0", clay: "#7651A8", pine: "#5B3D86", ink: "#352846", smoke: "#F7F3FC", line: "rgba(53,40,70,.12)", muted: "rgba(53,40,70,.60)", dark: false },
+    white: { brass: "#64748B", clay: "#475569", pine: "#334155", ink: "#1E293B", smoke: "#F8FAFC", line: "rgba(30,41,59,.12)", muted: "rgba(30,41,59,.60)", dark: false },
+    black: { brass: "#D5D5D5", clay: "#A9A9A9", pine: "#FFFFFF", ink: "#F4F4F5", smoke: "#111214", line: "rgba(255,255,255,.13)", muted: "rgba(255,255,255,.62)", dark: true },
   };
   const theme = themes[themeId] || themes.pastel_pink;
-  document.documentElement.style.setProperty("--brass", theme.brass);
-  document.documentElement.style.setProperty("--clay", theme.clay);
-  document.documentElement.style.setProperty("--pine", theme.pine);
-  document.documentElement.dataset.formTheme = themes[themeId] ? themeId : "pastel_pink";
+  const root = document.documentElement;
+  root.style.setProperty("--brass", theme.brass);
+  root.style.setProperty("--clay", theme.clay);
+  root.style.setProperty("--pine", theme.pine);
+  root.style.setProperty("--ink", theme.ink);
+  root.style.setProperty("--smoke", theme.smoke);
+  root.style.setProperty("--line", theme.line);
+  root.style.setProperty("--muted", theme.muted);
+  root.style.setProperty("--danger", theme.clay);
+  root.dataset.formTheme = themes[themeId] ? themeId : "pastel_pink";
+  root.style.colorScheme = theme.dark ? "dark" : "light";
 }
 
 function renderBrand(business = {}) {
@@ -87,11 +96,9 @@ function renderBrand(business = {}) {
   if (instagram && instagramElement) { instagramElement.href = instagram; instagramElement.hidden = false; }
   const gallery = Array.isArray(business.gallery) ? business.gallery.filter((x) => safeUrl(typeof x === "string" ? x : x.url)) : [];
   if (gallery.length) {
-    $("gallerySection").hidden = false;
-    $("galleryGrid").innerHTML = gallery.slice(0,12).map((item) => {
-      const url = typeof item === "string" ? item : item.url;
-      return `<img src="${escapeHtml(url)}" loading="lazy" alt="تصویر آرایشگاه">`;
-    }).join("");
+    const images = gallery.slice(0,12).map((item) => safeUrl(typeof item === "string" ? item : item.url)).filter(Boolean);
+    $("gallerySection").hidden = images.length === 0;
+    renderGalleryCarousel(images);
   }
   const location = business.location || {};
   const latitude = Number(location.latitude), longitude = Number(location.longitude);
@@ -106,6 +113,12 @@ function renderBrand(business = {}) {
     $("locationSheetTitle").textContent = `موقعیت ${name}`;
     $("locationSheetAddress").textContent = location.address || "برای مشاهده مسیر، یکی از مسیریاب‌ها را انتخاب کنید.";
     const imageUrl = safeUrl(location.image_url);
+    const cardImage = $("locationCardImage");
+    if (cardImage) {
+      cardImage.hidden = !imageUrl;
+      if (imageUrl) cardImage.src = imageUrl;
+      else cardImage.removeAttribute("src");
+    }
     $("locationSheetImageWrap").hidden = !imageUrl;
     if (imageUrl) $("locationSheetImage").src = imageUrl;
     else $("locationSheetImage").removeAttribute("src");
@@ -138,6 +151,31 @@ function safeUrl(value) {
 }
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (char) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[char]));
+}
+let galleryImages = [];
+let galleryIndex = 0;
+let galleryTimer = null;
+function renderGalleryCarousel(images) {
+  galleryImages = images;
+  galleryIndex = 0;
+  const grid = $("galleryGrid");
+  const dots = $("galleryDots");
+  const show = (next) => {
+    if (!galleryImages.length) return;
+    galleryIndex = (next + galleryImages.length) % galleryImages.length;
+    const url = galleryImages[galleryIndex];
+    grid.classList.remove("is-changing");
+    void grid.offsetWidth;
+    grid.innerHTML = `<img class="gallery-slide" src="${escapeHtml(url)}" alt="تصویر آرایشگاه" loading="lazy">`;
+    grid.classList.add("is-changing");
+    dots.innerHTML = galleryImages.map((_, i) => `<button type="button" class="gallery-dot ${i === galleryIndex ? "is-active" : ""}" data-gallery-index="${i}" aria-label="تصویر ${fa(i+1)}"></button>`).join("");
+    dots.querySelectorAll("[data-gallery-index]").forEach((button) => button.addEventListener("click", () => show(Number(button.dataset.galleryIndex))));
+  };
+  $("galleryPrev")?.addEventListener("click", () => show(galleryIndex - 1));
+  $("galleryNext")?.addEventListener("click", () => show(galleryIndex + 1));
+  show(0);
+  if (galleryTimer) clearInterval(galleryTimer);
+  if (images.length > 1) galleryTimer = window.setInterval(() => show(galleryIndex + 1), 4200);
 }
 function renderServices(services = []) {
   const grid = $("serviceGrid");
@@ -531,7 +569,7 @@ function closeLocationSheet() {
   window.setTimeout(() => { backdrop.hidden = true; $("locationOpen").focus(); }, 260);
 }
 async function init() {
-  $("locationOpen")?.addEventListener("click", openLocationSheet);
+  
   $("locationSectionOpen")?.addEventListener("click", openLocationSheet);
   $("locationClose")?.addEventListener("click", closeLocationSheet);
   $("locationSheetBackdrop")?.addEventListener("click", (event) => {
