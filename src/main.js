@@ -555,7 +555,7 @@ function playSuccessAnimation() {
 }
 function openLocationSheet() {
   const backdrop = $("locationSheetBackdrop");
-  if (!backdrop || backdrop.hidden) return;
+  if (!backdrop || !backdrop.hidden) return;
   backdrop.hidden = false;
   document.body.classList.add("location-sheet-open");
   requestAnimationFrame(() => backdrop.classList.add("is-open"));
@@ -566,7 +566,7 @@ function closeLocationSheet() {
   if (!backdrop || backdrop.hidden) return;
   backdrop.classList.remove("is-open");
   document.body.classList.remove("location-sheet-open");
-  window.setTimeout(() => { backdrop.hidden = true; $("locationOpen").focus(); }, 260);
+  window.setTimeout(() => { backdrop.hidden = true; $("locationSectionOpen")?.focus(); }, 260);
 }
 async function init() {
   
