@@ -20,6 +20,12 @@ jobs:
     steps:
       - name: Checkout preview
         uses: actions/checkout@v4
+      - name: Check preview JavaScript
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate JavaScript syntax
+        run: node --check src/main.js
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
         with:
