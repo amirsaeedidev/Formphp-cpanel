@@ -123,24 +123,23 @@ function renderBrand(business = {}) {
     if (imageUrl) $("locationSheetImage").src = imageUrl;
     else $("locationSheetImage").removeAttribute("src");
 
-    const labels = { google: "Google Maps", neshan: "نشان", balad: "بلد", waze: "Waze", snapp: "اسنپ", tapsi: "تپسی" };
-    const links = location.links && typeof location.links === "object" ? location.links : {};
-    const linkItems = Object.entries(links).map(([key, value]) => {
-      const url = safeUrl(typeof value === "string" ? value : value?.url);
-      return url ? { key, label: labels[key] || "مسیریاب", url } : null;
-    }).filter(Boolean);
-    if (!linkItems.length) {
-      const destination = hasCoordinates
-        ? `${latitude},${longitude}`
-        : String(location.address || "");
-      if (destination) linkItems.push({
-        key: "google",
-        label: "Google Maps",
-        url: hasCoordinates
-          ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`
-          : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(destination)}`
-      });
+    const labels = { google: "Google Maps", neshan: "نشان", waze: "Waze", osm: "OpenStreetMap", balad: "بلد" };
+    const destination = hasCoordinates ? `${latitude},${longitude}` : String(location.address || "");
+    const linkMap = {};
+    if (hasCoordinates) {
+      linkMap.google = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
+      linkMap.neshan = `https://neshan.org/maps/@${latitude},${longitude},16.0z,0.0p`;
+      linkMap.waze = `https://waze.com/ul?ll=${encodeURIComponent(destination)}&navigate=yes`;
+      linkMap.osm = `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=17/${latitude}/${longitude}`;
+    } else if (destination) {
+      linkMap.google = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(destination)}`;
     }
+    const configuredLinks = location.links && typeof location.links === "object" ? location.links : {};
+    Object.entries(configuredLinks).forEach(([key, value]) => {
+      const url = safeUrl(typeof value === "string" ? value : value?.url);
+      if (url) linkMap[key] = url;
+    });
+    const linkItems = Object.entries(linkMap).map(([key, url]) => ({ key, label: labels[key] || "مسیریاب", url }));
     $("locationSheetLinks").innerHTML = linkItems.map((item) =>
       `<a class="location-sheet-link" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer"><span class="location-sheet-link-icon" aria-hidden="true">⌖</span><span>${escapeHtml(item.label)}</span><span class="location-sheet-link-arrow" aria-hidden="true">↗</span></a>`
     ).join("") || '<p class="location-sheet-empty">هنوز لینک مسیریابی برای این مجموعه ثبت نشده است.</p>';
