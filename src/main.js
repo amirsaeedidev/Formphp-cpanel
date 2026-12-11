@@ -172,8 +172,8 @@ function renderGalleryCarousel(images) {
     dots.innerHTML = galleryImages.map((_, i) => `<button type="button" class="gallery-dot ${i === galleryIndex ? "is-active" : ""}" data-gallery-index="${i}" aria-label="تصویر ${fa(i+1)}"></button>`).join("");
     dots.querySelectorAll("[data-gallery-index]").forEach((button) => button.addEventListener("click", () => show(Number(button.dataset.galleryIndex))));
   };
-  $("galleryPrev")?.addEventListener("click", () => show(galleryIndex - 1));
-  $("galleryNext")?.addEventListener("click", () => show(galleryIndex + 1));
+  $("galleryPrev").onclick = () => show(galleryIndex - 1);
+  $("galleryNext").onclick = () => show(galleryIndex + 1);
   show(0);
   if (galleryTimer) clearInterval(galleryTimer);
   if (images.length > 1) galleryTimer = window.setInterval(() => show(galleryIndex + 1), 4200);
