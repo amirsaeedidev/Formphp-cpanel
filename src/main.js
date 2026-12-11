@@ -107,7 +107,6 @@ function renderBrand(business = {}) {
     latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180;
   const hasLocation = Boolean(String(location.address || "").trim() || hasCoordinates || safeUrl(location.image_url));
   $("locationSection").hidden = !hasLocation;
-  $("locationOpen").hidden = !hasLocation;
   if (hasLocation) {
     $("locationTitle").textContent = `مسیریابی تا ${name}`;
     $("locationAddress").textContent = location.address || "موقعیت جغرافیایی مجموعه";
