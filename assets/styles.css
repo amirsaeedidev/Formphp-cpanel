@@ -710,3 +710,7 @@ body.location-sheet-open { overflow:hidden; }
 @media(max-width:520px) {
   .booking-card { border-radius:23px !important; }
 }
+
+
+/* GitHub Pages visual review banner */
+.preview-notice{position:relative;z-index:1001;padding:9px 16px;text-align:center;font-size:12px;font-weight:700;color:#57384a;background:linear-gradient(110deg,rgba(255,235,245,.94),rgba(255,255,255,.9));border-bottom:1px solid rgba(255,255,255,.9);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
