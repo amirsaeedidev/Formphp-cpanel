@@ -1,4 +1,5 @@
 const $ = (id) => document.getElementById(id);
+const PREVIEW_MODE = location.hostname.endsWith("github.io") || new URLSearchParams(location.search).has("preview");
 const state = {
   config: null, catalog: null, service: null, date: null, time: null,
   receipt: null, receiptData: null, turnstileId: null, turnstileToken: "",
@@ -14,11 +15,40 @@ const toast = (message) => {
   setTimeout(() => el.classList.remove("is-visible"), 3200);
 };
 async function api(path, options = {}) {
+  if (PREVIEW_MODE) {
+    if (path === "/api/config") return { configured: true, supabaseUrl: "", publishableKey: "", turnstileSiteKey: "" };
+    if (path === "/api/catalog") return previewCatalog;
+    if (path.startsWith("/api/calendar?")) {
+      const start = new URLSearchParams(path.split("?")[1]).get("start_date") || salonDate();
+      return { dates: Array.from({ length: 10 }, (_, i) => ({ date: addDays(start, i), is_available: i !== 4, reason: i === 4 ? "تعطیل" : "" })) };
+    }
+    if (path.startsWith("/api/slots?")) {
+      const date = new URLSearchParams(path.split("?")[1]).get("date") || salonDate();
+      return { slots: ["09:00","10:00","11:30","13:00","14:30","16:00","17:30"].map((time, i) => ({ starts_at: date + "T" + time + ":00+03:30", is_available: i !== 3, reason: i === 3 ? "رزرو شده" : "" })) };
+    }
+    return { preview: true };
+  }
   const response = await fetch(path, { ...options, headers: { "content-type": "application/json", ...(options.headers || {}) } });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || data.message || "خطا در ارتباط با سرور");
   return data;
 }
+const previewCatalog = {
+  max_advance_days: 9,
+  business: {
+    name: "آرایشگاه دیتادیت",
+    instagram_url: "https://instagram.com/",
+    form: { theme_id: "pastel_pink", title: "نوبت خود را آنلاین رزرو کنید", subtitle: "خدمت، روز و ساعت مناسب خود را انتخاب کنید." },
+    location: { address: "تهران، خیابان ولیعصر، یک آدرس نمایشی", latitude: 35.7219, longitude: 51.3347, image_url: "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=1000", links: { google: "https://maps.google.com/" } },
+    gallery: ["https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=800","https://images.unsplash.com/photo-1621605815971-fbc98d665033?w=800"],
+    payment: { enabled: true, bank_name: "بانک نمونه", card_number: "0000 0000 0000 0000", card_holder: "اطلاعات نمایشی", instructions: "این شماره کارت صرفاً برای پیش‌نمایش رابط کاربری است." }
+  },
+  services: [
+    { id: "preview-cut", title: "کوتاهی مو", description: "۳۰ دقیقه", duration_minutes: 30, price_toman: 180000, deposit_toman: 50000, image_url: "https://images.unsplash.com/photo-1621605815971-fbc98d665033?w=900" },
+    { id: "preview-beard", title: "اصلاح و فرم‌دهی ریش", description: "۲۰ دقیقه", duration_minutes: 20, price_toman: 120000, deposit_toman: 0, image_url: "https://images.unsplash.com/photo-1622286342621-4bd786c2447c?w=900" },
+    { id: "preview-combo", title: "پکیج مو و ریش", description: "۵۰ دقیقه", duration_minutes: 50, price_toman: 260000, deposit_toman: 70000, image_url: "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=900" }
+  ]
+};
 function salonDate(date = new Date()) {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: state.catalog?.business?.timezone || "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(date);
   const values = Object.fromEntries(parts.map((p) => [p.type, p.value]));
@@ -510,8 +540,8 @@ async function init() {
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") closeLocationSheet();
   });
-  $("bookingForm").addEventListener("submit",submitBooking);
-  $("trackingForm").addEventListener("submit",submitTracking);
+  $("bookingForm").addEventListener("submit", PREVIEW_MODE ? (event) => { event.preventDefault(); toast("این نسخه فقط پیش‌نمایش است؛ رزروی ثبت نمی‌شود."); } : submitBooking);
+  $("trackingForm").addEventListener("submit", PREVIEW_MODE ? (event) => { event.preventDefault(); toast("پیگیری در نسخه آزمایشی فعال نیست."); } : submitTracking);
   $("receiptInput").addEventListener("change",async(event)=>{
     const file=event.target.files?.[0];if(!file)return;
     if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){$("receiptError").textContent="فقط تصویر JPG، PNG یا WebP تا ۵ مگابایت مجاز است.";event.target.value="";return;}
@@ -526,8 +556,15 @@ async function init() {
     state.config=await api("/api/config");
     if(!state.config.configured)throw new Error("فرم در Cloudflare یا Supabase به‌درستی پیکربندی نشده است.");
     const catalog=await api("/api/catalog");state.catalog=catalog;renderBrand(catalog.business||{});renderServices(catalog.services||[]);
-    if(await waitForTurnstile())renderTurnstile();else{$("bookingUnavailable").hidden=false;$("bookingUnavailable").textContent="بارگذاری تأیید امنیتی انجام نشد؛ صفحه را تازه‌سازی کنید.";}
-    await startLiveRefresh();
+    if (PREVIEW_MODE) {
+      $("bookingUnavailable").hidden = false;
+      $("bookingUnavailable").textContent = "حالت پیش‌نمایش فعال است؛ اطلاعات، تصاویر، روزها و ساعت‌ها نمایشی هستند و امکان ثبت نوبت واقعی وجود ندارد.";
+      $("submitButton").disabled = true;
+      if (state.service) await loadDates();
+    } else {
+      if(await waitForTurnstile())renderTurnstile();else{$("bookingUnavailable").hidden=false;$("bookingUnavailable").textContent="بارگذاری تأیید امنیتی انجام نشد؛ صفحه را تازه‌سازی کنید.";}
+      await startLiveRefresh();
+    }
   } catch(error) {
     $("bookingUnavailable").hidden=false;$("bookingUnavailable").textContent=error.message;
     $("serviceGrid").innerHTML="";
