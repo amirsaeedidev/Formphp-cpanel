@@ -18,6 +18,20 @@ async function api(path, options = {}) {
   if (PREVIEW_MODE) {
     if (path === "/api/config") return { configured: true, supabaseUrl: "", publishableKey: "", turnstileSiteKey: "" };
     if (path === "/api/catalog") return previewCatalog;
+    if (path === "/api/lookup") {
+      let payload = {};
+      try { payload = typeof options.body === "string" ? JSON.parse(options.body) : (options.body || {}); } catch {}
+      if (String(payload.reference || "").toUpperCase() === "DT-DEMO-001") {
+        return {
+          appointments: [{
+            status: "confirmed",
+            service_title: "کوتاهی مو",
+            starts_at: salonDate() + "T16:00:00+03:30"
+          }]
+        };
+      }
+      return { appointments: [] };
+    }
     if (path.startsWith("/api/calendar?")) {
       const start = new URLSearchParams(path.split("?")[1]).get("start_date") || salonDate();
       return { dates: Array.from({ length: 10 }, (_, i) => ({ date: addDays(start, i), is_available: i !== 4, reason: i === 4 ? "تعطیل" : "" })) };
@@ -36,17 +50,73 @@ async function api(path, options = {}) {
 const previewCatalog = {
   max_advance_days: 9,
   business: {
-    name: "آرایشگاه دیتادیت",
+    name: "استودیو دیتادیت",
     instagram_url: "https://instagram.com/",
-    form: { theme_id: "pastel_pink", title: "نوبت خود را آنلاین رزرو کنید", subtitle: "خدمت، روز و ساعت مناسب خود را انتخاب کنید." },
-    location: { address: "تهران، خیابان نمونه، پلاک ۱۲ (اطلاعات ساختگی برای تست)", latitude: 35.7000, longitude: 51.4000, image_url: "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=1000" },
-    gallery: ["https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=800","https://images.unsplash.com/photo-1621605815971-fbc98d665033?w=800"],
-    payment: { enabled: true, bank_name: "بانک نمونه", card_number: "0000 0000 0000 0000", card_holder: "اطلاعات نمایشی", instructions: "این شماره کارت صرفاً برای پیش‌نمایش رابط کاربری است." }
+    timezone: "Asia/Tehran",
+    form: {
+      theme_id: "cream_brown",
+      title: "نوبت خود را آنلاین رزرو کنید",
+      subtitle: "خدمت موردنظرتان را انتخاب کنید و در چند قدم نوبت بگیرید."
+    },
+    location: {
+      address: "تهران، خیابان ولیعصر، کوچه نمونه، پلاک ۱۲ (موقعیت نمایشی)",
+      latitude: 35.7000,
+      longitude: 51.4000,
+      image_url: "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1200&q=85"
+    },
+    gallery: [
+      "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1200&q=85",
+      "https://images.unsplash.com/photo-1621605815971-fbc98d665033?auto=format&fit=crop&w=1200&q=85",
+      "https://images.unsplash.com/photo-1622286342621-4bd786c2447c?auto=format&fit=crop&w=1200&q=85",
+      "https://images.unsplash.com/photo-1599351431202-1e0f0137899a?auto=format&fit=crop&w=1200&q=85",
+      "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=1200&q=85"
+    ],
+    payment: {
+      enabled: true,
+      bank_name: "بانک نمونه",
+      card_number: "0000 0000 0000 0000",
+      card_holder: "نام نمایشی صاحب حساب",
+      instructions: "این اطلاعات پرداخت ساختگی است و فقط برای مشاهده ظاهر فرم نمایش داده می‌شود."
+    }
   },
+  gallery: [],
   services: [
-    { id: "preview-cut", title: "کوتاهی مو", description: "۳۰ دقیقه", duration_minutes: 30, price_toman: 180000, deposit_toman: 50000, image_url: "https://images.unsplash.com/photo-1621605815971-fbc98d665033?w=900" },
-    { id: "preview-beard", title: "اصلاح و فرم‌دهی ریش", description: "۲۰ دقیقه", duration_minutes: 20, price_toman: 120000, deposit_toman: 0, image_url: "https://images.unsplash.com/photo-1622286342621-4bd786c2447c?w=900" },
-    { id: "preview-combo", title: "پکیج مو و ریش", description: "۵۰ دقیقه", duration_minutes: 50, price_toman: 260000, deposit_toman: 70000, image_url: "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=900" }
+    {
+      id: "preview-cut",
+      title: "کوتاهی مو",
+      description: "مدل کلاسیک و مدرن · ۳۰ دقیقه",
+      duration_minutes: 30,
+      price_toman: 180000,
+      deposit_toman: 50000,
+      image_url: "https://images.unsplash.com/photo-1621605815971-fbc98d665033?auto=format&fit=crop&w=900&q=85"
+    },
+    {
+      id: "preview-beard",
+      title: "اصلاح و فرم‌دهی ریش",
+      description: "اصلاح دقیق و فرم‌دهی · ۲۰ دقیقه",
+      duration_minutes: 20,
+      price_toman: 120000,
+      deposit_toman: 0,
+      image_url: "https://images.unsplash.com/photo-1622286342621-4bd786c2447c?auto=format&fit=crop&w=900&q=85"
+    },
+    {
+      id: "preview-combo",
+      title: "پکیج مو و ریش",
+      description: "کوتاهی، اصلاح و استایل · ۵۰ دقیقه",
+      duration_minutes: 50,
+      price_toman: 260000,
+      deposit_toman: 70000,
+      image_url: "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=900&q=85"
+    },
+    {
+      id: "preview-style",
+      title: "استایل و حالت‌دهی مو",
+      description: "براشینگ و حالت‌دهی حرفه‌ای · ۲۵ دقیقه",
+      duration_minutes: 25,
+      price_toman: 150000,
+      deposit_toman: 30000,
+      image_url: "https://images.unsplash.com/photo-1599351431202-1e0f0137899a?auto=format&fit=crop&w=900&q=85"
+    }
   ]
 };
 function salonDate(date = new Date()) {
@@ -167,27 +237,88 @@ function escapeHtml(value) {
 let galleryImages = [];
 let galleryIndex = 0;
 let galleryTimer = null;
+let galleryVisibilityHandler = null;
 function renderGalleryCarousel(images) {
   galleryImages = images;
   galleryIndex = 0;
   const grid = $("galleryGrid");
   const dots = $("galleryDots");
-  const show = (next) => {
-    if (!galleryImages.length) return;
-    galleryIndex = (next + galleryImages.length) % galleryImages.length;
-    const url = galleryImages[galleryIndex];
-    grid.classList.remove("is-changing");
-    void grid.offsetWidth;
-    grid.innerHTML = `<img class="gallery-slide" src="${escapeHtml(url)}" alt="تصویر آرایشگاه" loading="lazy">`;
-    grid.classList.add("is-changing");
-    dots.innerHTML = galleryImages.map((_, i) => `<button type="button" class="gallery-dot ${i === galleryIndex ? "is-active" : ""}" data-gallery-index="${i}" aria-label="تصویر ${fa(i+1)}"></button>`).join("");
-    dots.querySelectorAll("[data-gallery-index]").forEach((button) => button.addEventListener("click", () => show(Number(button.dataset.galleryIndex))));
+  const section = $("gallerySection");
+  const reducedMotion = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+
+  const stopAutoplay = () => {
+    if (galleryTimer) window.clearInterval(galleryTimer);
+    galleryTimer = null;
   };
-  $("galleryPrev").onclick = () => show(galleryIndex - 1);
-  $("galleryNext").onclick = () => show(galleryIndex + 1);
-  show(0);
-  if (galleryTimer) clearInterval(galleryTimer);
-  if (images.length > 1) galleryTimer = window.setInterval(() => show(galleryIndex + 1), 4200);
+  const startAutoplay = () => {
+    stopAutoplay();
+    if (galleryImages.length > 1 && !reducedMotion && document.visibilityState === "visible" && !section.matches(":hover")) {
+      galleryTimer = window.setInterval(() => show(galleryIndex + 1, 1), 4300);
+    }
+  };
+  const show = (next, direction = 1) => {
+    if (!galleryImages.length) return;
+    const nextIndex = (next + galleryImages.length) % galleryImages.length;
+    const shouldAnimate = grid.childElementCount > 0;
+    galleryIndex = nextIndex;
+
+    const image = document.createElement("img");
+    image.className = "gallery-slide";
+    image.src = galleryImages[galleryIndex];
+    image.alt = `نمونه‌کار شماره ${fa(galleryIndex + 1)} از مجموعه`;
+    image.loading = "lazy";
+    image.decoding = "async";
+
+    grid.dataset.direction = direction < 0 ? "prev" : "next";
+    grid.replaceChildren(image);
+    grid.classList.remove("is-changing");
+    if (shouldAnimate && !reducedMotion) {
+      void grid.offsetWidth;
+      grid.classList.add("is-changing");
+    }
+
+    dots.innerHTML = galleryImages.map((_, i) =>
+      `<button type="button" class="gallery-dot ${i === galleryIndex ? "is-active" : ""}" data-gallery-index="${i}" aria-label="تصویر ${fa(i + 1)}" aria-current="${i === galleryIndex ? "true" : "false"}"></button>`
+    ).join("");
+    dots.querySelectorAll("[data-gallery-index]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const target = Number(button.dataset.galleryIndex);
+        const delta = target >= galleryIndex ? 1 : -1;
+        show(target, delta);
+        startAutoplay();
+      });
+    });
+  };
+
+  $("galleryPrev").onclick = () => { show(galleryIndex - 1, -1); startAutoplay(); };
+  $("galleryNext").onclick = () => { show(galleryIndex + 1, 1); startAutoplay(); };
+  section.onmouseenter = stopAutoplay;
+  section.onmouseleave = startAutoplay;
+  section.onfocusin = stopAutoplay;
+  section.onfocusout = (event) => {
+    if (!section.contains(event.relatedTarget)) startAutoplay();
+  };
+
+  let pointerStartX = null;
+  grid.onpointerdown = (event) => { pointerStartX = event.clientX; };
+  grid.onpointerup = (event) => {
+    if (pointerStartX === null) return;
+    const delta = event.clientX - pointerStartX;
+    pointerStartX = null;
+    if (Math.abs(delta) > 42) {
+      const direction = delta < 0 ? 1 : -1;
+      show(galleryIndex + direction, direction);
+      startAutoplay();
+    }
+  };
+  grid.onpointercancel = () => { pointerStartX = null; };
+
+  if (galleryVisibilityHandler) document.removeEventListener("visibilitychange", galleryVisibilityHandler);
+  galleryVisibilityHandler = () => document.visibilityState === "visible" ? startAutoplay() : stopAutoplay();
+  document.addEventListener("visibilitychange", galleryVisibilityHandler);
+
+  show(0, 1);
+  startAutoplay();
 }
 function renderServices(services = []) {
   const grid = $("serviceGrid");
@@ -195,9 +326,11 @@ function renderServices(services = []) {
   grid.innerHTML = services.map((service) => {
     const image = safeUrl(service.image_url);
     return `<button type="button" class="service-card" data-service-id="${escapeHtml(service.id)}" aria-pressed="false">
-      ${image ? `<img class="service-card-image" src="${escapeHtml(image)}" alt="${escapeHtml(service.title || "تصویر خدمت")}" loading="lazy">` : ""}
-      <strong>${escapeHtml(service.title || "خدمت")}</strong>
-      <span>${escapeHtml(service.description || (fa(service.duration_minutes || 0) + " دقیقه"))}</span>
+      <span class="service-card-media">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(service.title || "تصویر خدمت")}" loading="lazy" decoding="async">` : '<span class="service-card-placeholder" aria-hidden="true">✂</span>'}</span>
+      <span class="service-card-content">
+        <strong>${escapeHtml(service.title || "خدمت")}</strong>
+        <span>${escapeHtml(service.description || (fa(service.duration_minutes || 0) + " دقیقه"))}</span>
+      </span>
       <b>${money(service.price_toman)}</b>
     </button>`;
   }).join("");
@@ -312,6 +445,16 @@ async function loadDates() {
       }
       grid.append(button);
     });
+    if (PREVIEW_MODE && !state.date) {
+      const firstAvailable = state.calendar.find((day) => day.is_available === true);
+      if (firstAvailable) {
+        state.date = firstAvailable.date;
+        const selectedButton = [...grid.querySelectorAll(".date-card")].find((button) => button.dataset.date === state.date);
+        selectedButton?.classList.add("is-selected");
+        selectedButton?.setAttribute("aria-pressed", "true");
+        await renderSlots();
+      }
+    }
   } catch (error) {
     if (request !== state.calendarRequest || String(state.service?.id || "") !== serviceId) return;
     grid.innerHTML = "";
@@ -346,6 +489,9 @@ async function renderSlots() {
     if (request !== state.slotsRequest || service !== state.service || date !== state.date) return;
     const slots = result.slots || [];
     grid.innerHTML = "";
+    if (PREVIEW_MODE && !state.time) {
+      state.time = slots.find((slot) => slot.is_available === true)?.starts_at || null;
+    }
     const selectedStillAvailable = slots.some((slot) => slot.is_available && slot.starts_at === state.time);
     if (!selectedStillAvailable) state.time = null;
     if (!slots.length) {
@@ -591,7 +737,7 @@ async function init() {
     if (event.key === "Escape") closeLocationSheet();
   });
   $("bookingForm").addEventListener("submit", PREVIEW_MODE ? (event) => { event.preventDefault(); toast("این نسخه فقط پیش‌نمایش است؛ رزروی ثبت نمی‌شود."); } : submitBooking);
-  $("trackingForm").addEventListener("submit", PREVIEW_MODE ? (event) => { event.preventDefault(); toast("پیگیری در نسخه آزمایشی فعال نیست."); } : submitTracking);
+  $("trackingForm").addEventListener("submit", submitTracking);
   $("receiptInput").addEventListener("change",async(event)=>{
     const file=event.target.files?.[0];if(!file)return;
     if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){$("receiptError").textContent="فقط تصویر JPG، PNG یا WebP تا ۵ مگابایت مجاز است.";event.target.value="";return;}
@@ -607,10 +753,17 @@ async function init() {
     if(!state.config.configured)throw new Error("فرم در Cloudflare یا Supabase به‌درستی پیکربندی نشده است.");
     const catalog=await api("/api/catalog");state.catalog=catalog;renderBrand(catalog.business||{});renderServices(catalog.services||[]);
     if (PREVIEW_MODE) {
+      document.documentElement.dataset.preview = "true";
+      $("trackingDemoNote").hidden = false;
       $("bookingUnavailable").hidden = false;
-      $("bookingUnavailable").textContent = "حالت پیش‌نمایش فعال است؛ اطلاعات، تصاویر، روزها و ساعت‌ها نمایشی هستند و امکان ثبت نوبت واقعی وجود ندارد.";
+      $("bookingUnavailable").textContent = "حالت پیش‌نمایش فعال است؛ تصاویر، اطلاعات، روزها و ساعت‌ها ساختگی هستند و هیچ رزروی ثبت نمی‌شود.";
       $("submitButton").disabled = true;
-      if (state.service) await loadDates();
+      state.service = (catalog.services || []).find((item) => item.id === "preview-cut") || (catalog.services || [])[0] || null;
+      if (state.service) {
+        renderServices(catalog.services || []);
+        renderPayment();
+        await loadDates();
+      }
     } else {
       if(await waitForTurnstile())renderTurnstile();else{$("bookingUnavailable").hidden=false;$("bookingUnavailable").textContent="بارگذاری تأیید امنیتی انجام نشد؛ صفحه را تازه‌سازی کنید.";}
       await startLiveRefresh();
