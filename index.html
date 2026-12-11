@@ -24,9 +24,6 @@
           <small id="brandSubtitle" hidden></small>
         </span>
       </a>
-      <button id="locationOpen" class="location-open-button" type="button" aria-haspopup="dialog" aria-controls="locationSheet" hidden>
-        <span aria-hidden="true">⌖</span><span>موقعیت مجموعه</span>
-      </button>
       <a id="instagramLink" class="social-button is-disabled" hidden target="_blank" rel="noopener noreferrer">
         <img src="./assets/icons/instagram.svg" width="20" height="20" alt=""><span>اینستاگرام</span>
       </a>
@@ -40,10 +37,7 @@
       <p id="pageSubtitle">خدمت، روز و ساعت مناسب خود را انتخاب کنید.</p>
     </section>
 
-    <section id="gallerySection" class="form-section gallery-section" hidden>
-      <div class="section-heading"><h2>گالری آرایشگاه</h2><p>نمونه‌کارها و فضای مجموعه</p></div>
-      <div id="galleryGrid" class="gallery-grid"></div>
-    </section>
+
 
     <form id="bookingForm" class="booking-card" novalidate>
       <div id="bookingUnavailable" class="inline-alert" hidden></div>
@@ -115,7 +109,10 @@
 
     <section id="locationSection" class="location-section" hidden>
       <div class="location-heading"><span>موقعیت مجموعه</span><h2 id="locationTitle">مسیریابی تا آرایشگاه</h2><p id="locationAddress"></p></div>
-      <button id="locationSectionOpen" class="location-card" type="button"><span class="location-card-copy"><strong>مشاهده موقعیت و مسیرها</strong><span>بازکردن پنجره شیشه‌ای موقعیت</span></span><span class="location-card-arrow" aria-hidden="true">←</span></button>
+      <button id="locationSectionOpen" class="location-card" type="button">
+        <span class="location-image"><img id="locationCardImage" alt="تصویر موقعیت آرایشگاه" loading="lazy"><span class="location-image-shade"></span><span class="location-pin" aria-hidden="true">⌖</span></span>
+        <span class="location-card-copy"><strong>مشاهده موقعیت و مسیرهای دسترسی</strong><span>بازکردن پنجره شیشه‌ای موقعیت</span></span>
+      </button>
     </section>
 
     <div id="locationSheetBackdrop" class="location-sheet-backdrop" hidden>
@@ -143,6 +140,16 @@
         <button type="submit" class="dark-pill">پیگیری</button>
       </form>
       <div id="trackingResult" class="tracking-result" hidden></div>
+    </section>
+
+    <section id="gallerySection" class="form-section gallery-section" hidden>
+      <div class="section-heading"><h2>گالری آرایشگاه</h2><p>نمونه‌کارها و فضای مجموعه</p></div>
+      <div class="gallery-carousel">
+        <button id="galleryPrev" class="gallery-arrow" type="button" aria-label="تصویر قبلی">‹</button>
+        <div id="galleryGrid" class="gallery-grid" aria-live="polite"></div>
+        <button id="galleryNext" class="gallery-arrow" type="button" aria-label="تصویر بعدی">›</button>
+      </div>
+      <div id="galleryDots" class="gallery-dots" aria-label="انتخاب تصویر"></div>
     </section>
   </main>
 
