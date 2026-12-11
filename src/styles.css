@@ -44,3 +44,57 @@
   font-size: 72px;
   font-weight: 800;
 }
+
+/* Preview design refinements: transparent rounded header, location card and animated final gallery. */
+.site-header{
+  inset:0 8px auto;height:72px;border:1px solid rgba(255,255,255,.42);
+  border-top:0;border-radius:0 0 22px 22px;color:var(--ink);
+  background:rgba(255,255,255,.20);backdrop-filter:blur(26px) saturate(155%);
+  -webkit-backdrop-filter:blur(26px) saturate(155%);box-shadow:0 10px 34px rgba(20,20,25,.07);
+}
+.header-inner{height:72px;padding-inline:16px}
+.brand{color:var(--ink)}
+.brand-copy small{color:var(--muted)}
+.brand-mark{background:color-mix(in srgb,var(--brass) 78%,white);box-shadow:0 0 0 2px rgba(255,255,255,.35)}
+.social-button{color:var(--ink);background:rgba(255,255,255,.48);border:1px solid rgba(255,255,255,.52);backdrop-filter:blur(12px)}
+.page-shell{padding-top:96px}
+.location-section{max-width:640px;margin:26px auto 18px;padding:20px;border:1px solid var(--line);border-radius:22px;background:rgba(255,255,255,.52);box-shadow:var(--soft-shadow)}
+.location-heading{margin-bottom:13px}
+.location-card{width:100%;display:grid;grid-template-columns: minmax(0,1fr) minmax(0,1fr);align-items:stretch;gap:0;padding:0;overflow:hidden;border:1px solid color-mix(in srgb,var(--brass) 32%,var(--line));border-radius:20px;background:rgba(255,255,255,.58);color:var(--ink);text-align:right}
+.location-image{position:relative;display:block;min-height:170px;overflow:hidden;background:var(--smoke)}
+.location-image img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.location-image-shade{position:absolute;inset:0;background:linear-gradient(135deg,transparent,rgba(0,0,0,.24))}
+.location-pin{position:absolute;right:14px;bottom:14px;width:42px;height:42px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.45);border-radius:14px;color:#fff;background:rgba(20,20,20,.36);font-size:25px;backdrop-filter:blur(12px)}
+.location-card-copy{display:flex;flex-direction:column;justify-content:center;gap:10px;padding:18px}
+.location-card-copy strong{font-size:14px;line-height:1.9}
+.location-card-copy span{color:var(--muted);font-size:11px}
+.location-card-arrow{display:none}
+.location-sheet-backdrop{background:rgba(14,15,20,.45);backdrop-filter:blur(7px)}
+.location-sheet{border:1px solid rgba(255,255,255,.42);background:rgba(255,255,255,.70);backdrop-filter:blur(28px) saturate(160%)}
+.gallery-section{margin:24px auto 0;padding:20px;border:1px solid var(--line);border-radius:22px;background:rgba(255,255,255,.54)}
+.gallery-carousel{display:grid;grid-template-columns:42px minmax(0,1fr) 42px;align-items:center;gap:8px}
+.gallery-grid{min-width:0;display:block;overflow:hidden;border-radius:18px}
+.gallery-slide{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:18px;opacity:1;transform:translateX(0)}
+.gallery-grid.is-changing .gallery-slide{animation:gallery-slide-in .48s cubic-bezier(.2,.8,.2,1) both}
+@keyframes gallery-slide-in{from{opacity:0;transform:translateX(22px) scale(.985)}to{opacity:1;transform:translateX(0) scale(1)}}
+.gallery-arrow{width:40px;height:40px;border:1px solid var(--line);border-radius:14px;color:var(--ink);background:rgba(255,255,255,.55);font-size:27px;line-height:1}
+.gallery-dots{display:flex;justify-content:center;gap:7px;margin-top:12px}
+.gallery-dot{width:7px;height:7px;padding:0;border:0;border-radius:99px;background:color-mix(in srgb,var(--ink) 24%,transparent);transition:width .2s,background .2s}
+.gallery-dot.is-active{width:22px;background:var(--brass)}
+.tracking-section{margin-bottom:22px}
+:root[data-form-theme="black"] body,:root[data-form-theme="black"] .booking-card,:root[data-form-theme="black"] .location-section,:root[data-form-theme="black"] .gallery-section,:root[data-form-theme="black"] .tracking-section{background:#191a1d;color:#f4f4f5;border-color:rgba(255,255,255,.12)}
+:root[data-form-theme="black"] .booking-card,:root[data-form-theme="black"] .location-card,:root[data-form-theme="black"] .gallery-section,:root[data-form-theme="black"] .tracking-section{background:rgba(255,255,255,.045)}
+:root[data-form-theme="black"] .section-heading h2,:root[data-form-theme="black"] .booking-intro h1,:root[data-form-theme="black"] .field-group label{color:#f4f4f5}
+:root[data-form-theme="black"] .field-group input,:root[data-form-theme="black"] .tracking-form input{color:#f4f4f5;background:#24262a;border-color:rgba(255,255,255,.16)}
+:root[data-form-theme="black"] .service-card,:root[data-form-theme="black"] .date-card,:root[data-form-theme="black"] .time-card{color:#f4f4f5;background:#24262a;border-color:rgba(255,255,255,.16)}
+@media(max-width:560px){
+  .site-header{inset-inline:5px;border-radius:0 0 18px 18px}
+  .location-section{padding:14px}
+  .location-card{grid-template-columns:1fr}
+  .location-image{min-height:155px}
+  .location-card-copy{padding:14px}
+  .gallery-section{padding:14px}
+  .gallery-carousel{grid-template-columns:34px minmax(0,1fr) 34px;gap:5px}
+  .gallery-arrow{width:33px;height:36px;font-size:23px}
+}
+@media(prefers-reduced-motion:reduce){.gallery-grid.is-changing .gallery-slide{animation:none}}
