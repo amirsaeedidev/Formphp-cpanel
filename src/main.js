@@ -94,7 +94,20 @@ function renderBrand(business = {}) {
   const logo = safeUrl(business.logo_url); if (logo) $("brandMark").innerHTML = `<img src="${escapeHtml(logo)}" alt="" width="54" height="54">`;
   const instagram = safeUrl(business.instagram_url);
   const instagramElement = $("instagramLink");
-  if (instagram && instagramElement) { instagramElement.href = instagram; instagramElement.hidden = false; }
+  if (instagramElement) {
+    instagramElement.hidden = false;
+    if (instagram) {
+      instagramElement.href = instagram;
+      instagramElement.classList.remove("is-disabled");
+      instagramElement.removeAttribute("aria-disabled");
+      instagramElement.title = "صفحه اینستاگرام مجموعه";
+    } else {
+      instagramElement.removeAttribute("href");
+      instagramElement.classList.add("is-disabled");
+      instagramElement.setAttribute("aria-disabled", "true");
+      instagramElement.title = "لینک اینستاگرام ثبت نشده است";
+    }
+  }
   const gallery = Array.isArray(business.gallery) ? business.gallery.filter((x) => safeUrl(typeof x === "string" ? x : x.url)) : [];
   if (gallery.length) {
     const images = gallery.slice(0,12).map((item) => safeUrl(typeof item === "string" ? item : item.url)).filter(Boolean);
