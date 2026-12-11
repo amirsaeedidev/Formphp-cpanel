@@ -53,7 +53,8 @@ function renderBrand(business = {}) {
   $("brandMark").textContent = name.trim().slice(0,1);
   const logo = safeUrl(business.logo_url); if (logo) $("brandMark").innerHTML = `<img src="${escapeHtml(logo)}" alt="" width="54" height="54">`;
   const instagram = safeUrl(business.instagram_url);
-  if (instagram) { $("instagramLink").href = instagram; $("instagramLink").hidden = false; }
+  const instagramElement = $("instagramLink");
+  if (instagram && instagramElement) { instagramElement.href = instagram; instagramElement.hidden = false; }
   const gallery = Array.isArray(business.gallery) ? business.gallery.filter((x) => safeUrl(typeof x === "string" ? x : x.url)) : [];
   if (gallery.length) {
     $("gallerySection").hidden = false;
@@ -500,10 +501,10 @@ function closeLocationSheet() {
   window.setTimeout(() => { backdrop.hidden = true; $("locationOpen").focus(); }, 260);
 }
 async function init() {
-  $("locationOpen").addEventListener("click", openLocationSheet);
-  $("locationSectionOpen").addEventListener("click", openLocationSheet);
-  $("locationClose").addEventListener("click", closeLocationSheet);
-  $("locationSheetBackdrop").addEventListener("click", (event) => {
+  $("locationOpen")?.addEventListener("click", openLocationSheet);
+  $("locationSectionOpen")?.addEventListener("click", openLocationSheet);
+  $("locationClose")?.addEventListener("click", closeLocationSheet);
+  $("locationSheetBackdrop")?.addEventListener("click", (event) => {
     if (event.target === $("locationSheetBackdrop")) closeLocationSheet();
   });
   document.addEventListener("keydown", (event) => {
