@@ -221,3 +221,5 @@
   .gallery-grid.is-changing .gallery-slide{animation:none!important}
   .service-card-media img{transition:none!important}
 }
+
+.bank-card-top{display:flex;align-items:center;gap:10px}.bank-logo{width:42px;height:42px;object-fit:contain;border-radius:10px;background:rgba(255,255,255,.92);padding:4px;margin-inline-start:auto}
