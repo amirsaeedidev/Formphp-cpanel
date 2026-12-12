@@ -184,18 +184,18 @@ function renderBrand(business = {}) {
     $("gallerySection").hidden = images.length === 0;
     renderGalleryCarousel(images);
   }
-  const location = business.location || {};
-  const latitude = Number(location.latitude), longitude = Number(location.longitude);
+  const locationData = business.location || {};
+  const latitude = Number(locationData.latitude), longitude = Number(locationData.longitude);
   const hasCoordinates = Number.isFinite(latitude) && Number.isFinite(longitude) &&
     latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180 && !(latitude === 0 && longitude === 0);
-  const hasLocation = Boolean(String(location.address || "").trim() || hasCoordinates || safeUrl(location.image_url));
+  const hasLocation = Boolean(String(locationData.address || "").trim() || hasCoordinates || safeUrl(locationData.image_url));
   $("locationSection").hidden = !hasLocation;
   if (hasLocation) {
     $("locationTitle").textContent = `مسیریابی تا ${name}`;
-    $("locationAddress").textContent = location.address || "موقعیت جغرافیایی مجموعه";
+    $("locationAddress").textContent = locationData.address || "موقعیت جغرافیایی مجموعه";
     $("locationSheetTitle").textContent = `موقعیت ${name}`;
-    $("locationSheetAddress").textContent = location.address || "برای مشاهده مسیر، یکی از مسیریاب‌ها را انتخاب کنید.";
-    const imageUrl = safeUrl(location.image_url);
+    $("locationSheetAddress").textContent = locationData.address || "برای مشاهده مسیر، یکی از مسیریاب‌ها را انتخاب کنید.";
+    const imageUrl = safeUrl(locationData.image_url);
     const cardImage = $("locationCardImage");
     if (cardImage) {
       cardImage.hidden = !imageUrl;
@@ -207,7 +207,7 @@ function renderBrand(business = {}) {
     else $("locationSheetImage").removeAttribute("src");
 
     const labels = { google: "Google Maps", neshan: "نشان", waze: "Waze", osm: "OpenStreetMap", balad: "بلد" };
-    const destination = hasCoordinates ? `${latitude},${longitude}` : String(location.address || "");
+    const destination = hasCoordinates ? `${latitude},${longitude}` : String(locationData.address || "");
     const linkMap = {};
     if (hasCoordinates) {
       linkMap.google = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
@@ -217,7 +217,7 @@ function renderBrand(business = {}) {
     } else if (destination) {
       linkMap.google = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(destination)}`;
     }
-    const configuredLinks = location.links && typeof location.links === "object" ? location.links : {};
+    const configuredLinks = locationData.links && typeof locationData.links === "object" ? locationData.links : {};
     Object.entries(configuredLinks).forEach(([key, value]) => {
       const url = safeUrl(typeof value === "string" ? value : value?.url);
       if (url) linkMap[key] = url;
