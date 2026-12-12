@@ -507,6 +507,14 @@ function renderPayment() {
   if (payment.card_number || payment.sheba) {
     $("paymentCard").hidden = false;
     $("bankName").textContent = payment.bank_name || payment.card_label || "اطلاعات واریز";
+    const bankLogo = $("bankLogo");
+    const bankLogoUrl = safeUrl(payment.bank_logo_url);
+    if (bankLogo) {
+      bankLogo.hidden = !bankLogoUrl;
+      bankLogo.onerror = () => { bankLogo.hidden = true; };
+      if (bankLogoUrl) bankLogo.src = bankLogoUrl;
+      else bankLogo.removeAttribute("src");
+    }
     $("accountNumberLabel").textContent = payment.card_number ? "شماره کارت" : "شماره شبا";
     $("cardNumber").textContent = payment.card_number ? en(payment.card_number).replace(/\\D/g, "").replace(/(\\d{4})(?=\\d)/g, "$1 ") : payment.sheba;
     $("cardHolder").textContent = payment.card_holder || payment.account_holder || "—";
