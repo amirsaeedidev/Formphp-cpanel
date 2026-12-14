@@ -1,0 +1,55 @@
+name: Build cPanel release package
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".htaccess"
+      - "index.html"
+      - "api/**"
+      - "assets/**"
+      - "installer/**"
+      - "src/**"
+      - "INSTALL.fa.md"
+      - ".github/workflows/cpanel-release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Assemble cPanel upload directory
+        run: |
+          mkdir -p release
+          cp .htaccess index.html release/
+          cp -R api assets installer src release/
+          cp INSTALL.fa.md release/
+          test -f release/installer/index.php
+          test -f release/installer/INSTALLER-KEY.php
+          test -f release/api/index.php
+          test -f release/.htaccess
+          php -l release/api/index.php
+          php -l release/installer/index.php
+          php -l release/installer/INSTALLER-KEY.php
+          node --check release/src/main.js
+
+      - name: Create ZIP
+        run: |
+          cd release
+          zip -qr ../DataDate-cPanel.zip .
+          cd ..
+          unzip -l DataDate-cPanel.zip
+
+      - name: Upload cPanel ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: DataDate-cPanel
+          path: DataDate-cPanel.zip
+          retention-days: 7
