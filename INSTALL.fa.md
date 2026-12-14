@@ -10,7 +10,8 @@
 4. در Supabase > Edge Functions > Secrets، مقدار `TURNSTILE_SECRET_KEY` را ثبت کنید. این Secret باید با Site Key دامنه‌ای که در نصب‌کننده وارد می‌کنید جفت باشد. بدون Secret معتبر، ثبت رزرو و استعلام کد پیگیری باید رد شود.
 5. Storage موردنیاز را بررسی کنید: `business-gallery` برای گالری، `service-images` برای تصاویر خدمات، `business-logos` برای لوگوها و `appointment-receipts` برای رسیدهای خصوصی.
 6. از پروفایل کسب‌وکار در اپ، مقدار `public_slug` را بردارید. همین شناسه در نصب‌کننده فرم وارد می‌شود.
-7. فقط Publishable Key پروژه را وارد کنید. استفاده از Service Role Key در فرم، مرورگر یا فایل‌های قابل دانلود ممنوع است.
+7. پس از نصب فرم و مشخص‌شدن دامنه HTTPS، در اپ وارد بخش «اتصال فرم رزرو» شوید؛ همان `public_slug` و آدرس کامل فرم را ثبت کنید. این آدرس در پروفایل همان سالن ذخیره می‌شود و از داخل اپ قابل کپی است.
+8. فقط Publishable Key پروژه را وارد کنید. استفاده از Service Role Key در فرم، مرورگر یا فایل‌های قابل دانلود ممنوع است.
 
 مخزن اپلیکیشن و Edge Function:
 https://github.com/amirsaeedidev/nobat_pwa_solo/tree/solo-salon
