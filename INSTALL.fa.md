@@ -1,20 +1,21 @@
 # راهنمای نصب فرم مشتری روی cPanel
 
-## ۱. آماده‌سازی Supabase
+## ۱. آماده‌سازی Supabase و اپلیکیشن
 
-پروژه Supabase مشتری باید از قبل دیتابیس Nobat را داشته باشد؛ این فرم دیتابیس خالی را از صفر نمی‌سازد.
+فرم PHP و اپ Nobat باید به **یک پروژه Supabase و یک سالن واحد** متصل باشند. فرم دیتابیس خالی را از صفر نمی‌سازد؛ ابتدا اپلیکیشن Nobat و Migrationهای همان نسخه باید روی پروژه نصب شده باشند.
 
-1. پروژه همان آرایشگاه را در Supabase باز کنید.
-2. Migrationهای شاخه `cloudflare-form-integration` در مخزن `nobat_pwa_solo` را اعمال کنید؛ به‌خصوص Migration رسیدها و `20261208100000_cloudflare_public_booking_hardening.sql`.
-3. برای همگام‌سازی لحظه‌ای فرم، Migration جدید `20261209010000_public_booking_realtime_broadcast.sql` را از شاخه `cloudflare-form-integration` نیز اجرا کنید. این Migration فقط اعلان عمومیِ نام جدول و نوع تغییر را Broadcast می‌کند؛ اطلاعات مشتری ارسال نمی‌شود.
-4. Edge Function به نام `public-booking` را از فایل `supabase/functions/public-booking/index.ts` در همان شاخه Deploy کنید. نسخه فعلی باید action جدید `calendar` را داشته باشد.
-5. در Edge Function Secrets مقدار `TURNSTILE_SECRET_KEY` را با Secret مربوط به دامنه فرم ثبت کنید.
-6. مطمئن شوید Storage خصوصی `appointment-receipts` ساخته شده و Migration مربوط به جدول `appointment_receipts` اجرا شده است.
-7. از تنظیمات پروفایل کسب‌وکار، مقدار `public_slug` را بردارید. همین مقدار در نصب‌کننده وارد می‌شود.
-8. Publishable Key پروژه را از بخش API Keys بردارید. استفاده از Service Role Key ممنوع است.
+1. از مخزن `amirsaeedidev/nobat_pwa_solo` شاخه پایدار `solo-salon` را به‌عنوان منبع نسخه اپ و Edge Function استفاده کنید؛ شاخه قدیمی `cloudflare-form-integration` را برای نصب جدید به‌کار نبرید.
+2. اطمینان حاصل کنید Migrationهای پوشه `supabase/migrations` مربوط به همان نسخه روی پروژه اجرا شده‌اند؛ به‌خصوص تنظیمات سالن، ساعات کاری و تعطیلات، خدمات، تصاویر، رسیدهای پرداخت، و Migration مربوط به Broadcast فرم.
+3. Edge Function با نام `public-booking` را از همان شاخه `solo-salon` Deploy کنید. این نسخه باید هر سه API زیر را داشته باشد: `catalog`، `calendar` و `slots`. نبود action مربوط به `calendar` باعث می‌شود روزهای قابل رزرو در فرم نمایش داده نشوند.
+4. در Supabase > Edge Functions > Secrets، مقدار `TURNSTILE_SECRET_KEY` را ثبت کنید. این Secret باید با Site Key دامنه‌ای که در نصب‌کننده وارد می‌کنید جفت باشد. بدون Secret معتبر، ثبت رزرو و استعلام کد پیگیری باید رد شود.
+5. Storage موردنیاز را بررسی کنید: `business-gallery` برای گالری، `service-images` برای تصاویر خدمات، `business-logos` برای لوگوها و `appointment-receipts` برای رسیدهای خصوصی.
+6. از پروفایل کسب‌وکار در اپ، مقدار `public_slug` را بردارید. همین شناسه در نصب‌کننده فرم وارد می‌شود.
+7. فقط Publishable Key پروژه را وارد کنید. استفاده از Service Role Key در فرم، مرورگر یا فایل‌های قابل دانلود ممنوع است.
 
 مخزن اپلیکیشن و Edge Function:
-https://github.com/amirsaeedidev/nobat_pwa_solo/tree/cloudflare-form-integration
+https://github.com/amirsaeedidev/nobat_pwa_solo/tree/solo-salon
+
+**نکته همگام‌سازی:** نام، خدمات، قیمت و تصاویر خدمات، ساعات کاری، تعطیلات، تم، موقعیت، گالری و اطلاعات پرداخت از همان رکوردهای Supabase خوانده می‌شوند که اپ مدیریت ویرایش می‌کند. فرم نباید نسخه جداگانه‌ای از این اطلاعات نگه دارد. برای به‌روزرسانی لحظه‌ای، Migration مربوط به `public_booking_realtime_broadcast` نیز باید روی پروژه اجرا شده باشد.
 
 ## ۲. آماده‌سازی Turnstile
 
