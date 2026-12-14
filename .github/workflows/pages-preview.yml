@@ -1,4 +1,4 @@
-name: Deploy visual preview to GitHub Pages
+name: Deprecated preview branch guard
 
 on:
   push:
@@ -7,40 +7,10 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: "pages"
-  cancel-in-progress: false
 
 jobs:
-  build:
+  prevent-stale-pages-deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout preview
-        uses: actions/checkout@v4
-      - name: Check preview JavaScript
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Validate JavaScript syntax
-        run: node --check src/main.js
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-        with:
-          enablement: true
-      - name: Upload static site
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: .
-  deploy:
-    environment:
-      name: github-pages-preview
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v5
+      - name: Keep GitHub Pages aligned with main
+        run: echo "The cPanel form preview is deployed from main. This legacy branch no longer deploys to GitHub Pages."
