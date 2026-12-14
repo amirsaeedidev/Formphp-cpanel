@@ -1,5 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const PREVIEW_MODE = location.hostname.endsWith("github.io") || new URLSearchParams(location.search).has("preview");
+const previewNotice = document.querySelector(".preview-notice");
+if (previewNotice) previewNotice.hidden = !PREVIEW_MODE;
 const state = {
   config: null, catalog: null, service: null, date: null, time: null,
   receipt: null, receiptData: null, turnstileId: null, turnstileToken: "",
