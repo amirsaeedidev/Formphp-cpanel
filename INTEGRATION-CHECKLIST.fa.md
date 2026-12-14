@@ -5,14 +5,15 @@
 - [ ] مقدار `post_max_size` حداقل 8M و `memory_limit` حداقل 128M است.
 - [ ] دامنه HTTPS فعال است.
 - [ ] Migrationهای لازم Nobat، جدول appointment_receipts و RPCهای رزرو اجرا شده‌اند.
-- [ ] Edge Function با نام `public-booking` از شاخه `cloudflare-form-integration` Deploy شده است.
-- [ ] نسخه Edge Function شامل action جدید `calendar` و کنترل `max_per_day` است.
-- [ ] Migration `20261209010000_public_booking_realtime_broadcast.sql` از شاخه `cloudflare-form-integration` اجرا شده است.
+- [ ] Edge Function با نام `public-booking` از شاخه `solo-salon` Deploy شده است.
+- [ ] نسخه Edge Function شامل actionهای `catalog`، `calendar` و `slots` و کنترل ظرفیت روزانه خدمت است.
+- [ ] Migration `20261209200604_public_booking_realtime_broadcast.sql` از شاخه `solo-salon` اجرا شده است.
 - [ ] سرویس Supabase Realtime در پروژه فعال است.
 - [ ] Secret با نام `TURNSTILE_SECRET_KEY` در Supabase Function Secrets تنظیم شده است.
 - [ ] Storage خصوصی `appointment-receipts` فعال است.
 - [ ] دامنه فرم در Turnstile مجاز است و Site Key آماده است.
 - [ ] مقدار `installer/INSTALLER-KEY.php` روی سرور به یک راز تصادفی اختصاصی تغییر داده شده است.
+- [ ] پس از نصب، آدرس کامل HTTPS فرم در اپ Nobat > اتصال فرم رزرو ذخیره شده و با `public_slug` نصب‌کننده مطابقت دارد.
 
 ## پس از نصب
 - [ ] Installer اتصال واقعی به `public-booking?action=catalog` را تأیید کرده است.
