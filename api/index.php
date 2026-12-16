@@ -171,12 +171,20 @@ if (!filter_var($supabaseUrl, FILTER_VALIDATE_URL) || !str_starts_with($supabase
 }
 
 if ($action === 'config') {
-    reply([
-        'configured' => $siteKey !== '',
-        'turnstileSiteKey' => $siteKey,
-        'supabaseUrl' => $supabaseUrl,
-        'publishableKey' => $publishableKey,
+    $configUrl = $supabaseUrl . '/functions/v1/public-booking?' . http_build_query(['action' => 'config', 'slug' => $slug]);
+    $configCurl = curl_init($configUrl);
+    curl_setopt_array($configCurl, [
+        CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 10,
+        CURLOPT_HTTPHEADER => ['apikey: ' . $publishableKey, 'Authorization: Bearer ' . $publishableKey, 'Accept: application/json'],
+        CURLOPT_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
     ]);
+    $configResponse = curl_exec($configCurl);
+    $configStatus = (int)curl_getinfo($configCurl, CURLINFO_RESPONSE_CODE);
+    curl_close($configCurl);
+    $remoteConfig = is_string($configResponse) ? json_decode($configResponse, true) : null;
+    if ($configStatus < 200 || $configStatus >= 300 || !is_array($remoteConfig)) reply(['error' => 'security_settings_unavailable'], 503);
+    $enabled = ($remoteConfig['turnstile_enabled'] ?? true) !== false;
+    reply(['configured' => true, 'turnstileEnabled' => $enabled, 'turnstileSiteKey' => $enabled ? $siteKey : '', 'supabaseUrl' => $supabaseUrl, 'publishableKey' => $publishableKey]);
 }
 
 $body = null;
@@ -187,9 +195,6 @@ if ($method === 'POST') {
     if (strlen($raw) > 7200000) reply(['error' => 'request_too_large'], 413);
     $body = json_decode($raw, true);
     if (!is_array($body)) reply(['error' => 'invalid_json'], 400);
-    if (empty($body['turnstile_token']) || !is_string($body['turnstile_token'])) {
-        reply(['error' => 'human_verification_failed'], 403);
-    }
     if ($action === 'book') {
         $name = trim((string)($body['name'] ?? ''));
         $phone = preg_replace('/[^0-9+]/', '', (string)($body['phone'] ?? ''));
@@ -237,7 +242,7 @@ $headers = [
     'Authorization: Bearer ' . $publishableKey,
     'Accept: application/json',
 ];
-if ($action === 'lookup') $headers[] = 'x-turnstile-token: ' . (string)$body['turnstile_token'];
+if ($action === 'lookup' && !empty($body['turnstile_token']) && is_string($body['turnstile_token'])) $headers[] = 'x-turnstile-token: ' . $body['turnstile_token'];
 $remoteIp = (string)($_SERVER['REMOTE_ADDR'] ?? '');
 if (filter_var($remoteIp, FILTER_VALIDATE_IP)) $headers[] = 'x-forwarded-for: ' . $remoteIp;
 if ($body !== null) $headers[] = 'Content-Type: application/json';
