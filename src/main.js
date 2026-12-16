@@ -757,11 +757,44 @@ async function submitTracking(event) {
   } catch(error){$("trackingResult").hidden=false;$("trackingResult").textContent="نوبتی با این کد پیدا نشد یا کد معتبر نیست.";}
   finally{if(state.turnstileId!==null&&window.turnstile){window.turnstile.reset(state.turnstileId);state.turnstileToken="";}updateSubmit();}
 }
+async function applyTurnstileSetting(enabled) {
+  state.config.turnstileEnabled = enabled !== false;
+  const container = $("turnstileContainer");
+  if (!state.config.turnstileEnabled) {
+    if (state.turnstileId !== null && window.turnstile) {
+      try { window.turnstile.remove(state.turnstileId); } catch (_) {}
+    }
+    state.turnstileId = null;
+    state.turnstileToken = "";
+    if (container) { container.innerHTML = ""; container.hidden = true; }
+    updateSubmit();
+    return;
+  }
+  if (container) container.hidden = false;
+  if (state.turnstileId !== null) { updateSubmit(); return; }
+  if (!window.turnstile) {
+    if (!document.querySelector('script[src*="challenges.cloudflare.com/turnstile"]')) {
+      const script = document.createElement("script");
+      script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      script.async = true; script.defer = true; document.head.append(script);
+    }
+    if (!await waitForTurnstile()) {
+      $("bookingUnavailable").hidden = false;
+      $("bookingUnavailable").textContent = "بارگذاری تأیید امنیتی انجام نشد؛ صفحه را تازه‌سازی کنید.";
+      updateSubmit();
+      return;
+    }
+  }
+  renderTurnstile();
+}
 async function refreshCatalog() {
   const selectedId = state.service?.id ? String(state.service.id) : null;
   try {
     const catalog = await api("/api/catalog");
     state.catalog = catalog;
+    if (catalog.security && typeof catalog.security.turnstile_enabled === 'boolean') {
+      await applyTurnstileSetting(catalog.security.turnstile_enabled);
+    }
     renderBrand(catalog.business || {});
     renderServices(catalog.services || []);
     if (selectedId) {
