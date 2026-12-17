@@ -750,7 +750,9 @@ async function submitTracking(event) {
     const result=await api("/api/lookup",{method:"POST",body:JSON.stringify({reference,turnstile_token:state.turnstileToken})});
     const item=result.appointments?.[0];if(!item)throw new Error("booking_not_found");
     $("trackingResult").hidden=false;
-    $("trackingResult").innerHTML=`<strong>وضعیت: ${escapeHtml(item.status==="confirmed"?"تأیید شده":item.status==="pending"?"در انتظار بررسی":item.status)}</strong><span>${escapeHtml(item.service_title||"")}</span><br><span>${escapeHtml(formatDate(item.starts_at.slice(0,10)))} — ${escapeHtml(new Intl.DateTimeFormat("fa-IR",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Tehran"}).format(new Date(item.starts_at)))}</span>`;
+    const receiptLabels={pending:"رسید در انتظار بررسی",approved:"رسید تأیید شده",rejected:"رسید رد شده"};
+    const receiptInfo=item.receipt_status?(`<div class="receipt-status-line"><strong>${escapeHtml(receiptLabels[item.receipt_status]||item.receipt_status)}</strong>${item.receipt_status==="rejected"&&item.receipt_rejection_reason?`<p>علت رد: ${escapeHtml(item.receipt_rejection_reason)}</p>`:""}</div>`):"";
+    $("trackingResult").innerHTML=`<strong>وضعیت نوبت: ${escapeHtml(item.status==="confirmed"?"تأیید شده":item.status==="pending"?"در انتظار بررسی":item.status)}</strong><span>${escapeHtml(item.service_title||"")}</span><br><span>${escapeHtml(formatDate(item.starts_at.slice(0,10)))} — ${escapeHtml(new Intl.DateTimeFormat("fa-IR",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Tehran"}).format(new Date(item.starts_at)))}</span>${receiptInfo}`;
   } catch(error){$("trackingResult").hidden=false;$("trackingResult").textContent="نوبتی با این کد پیدا نشد یا کد معتبر نیست.";}
   finally{if(state.turnstileId!==null&&window.turnstile){window.turnstile.reset(state.turnstileId);state.turnstileToken="";}updateSubmit();}
 }
