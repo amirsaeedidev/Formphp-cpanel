@@ -4,7 +4,7 @@ const previewNotice = document.querySelector(".preview-notice");
 if (previewNotice) previewNotice.hidden = !PREVIEW_MODE;
 const state = {
   config: null, catalog: null, service: null, date: null, time: null,
-  receipt: null, receiptData: null, turnstileId: null, turnstileToken: "",
+  receipt: null, receiptData: null, receiptReference: "", receiptPhone: "", receiptStatus: null, turnstileId: null, turnstileToken: "",
   busy: false, calendar: [], calendarRequest: 0, slotsRequest: 0,
   realtimeClient: null, realtimeChannel: null, realtimeConnected: false, realtimeFallbackTimer: null,
 };
@@ -732,6 +732,10 @@ async function submitBooking(event) {
     const reference=result.appointment?.reference||result.appointment?.reference_code||"";
     $("successState").hidden=false;playSuccessAnimation();$("successMessage").textContent=(result.requires_receipt_review?"رسید شما دریافت شد و پس از بررسی، وضعیت نوبت به‌روزرسانی می‌شود.":"نوبت شما با موفقیت رزرو شد.")+" کد پیگیری: "+reference;
     $("bookingCode").textContent=reference;
+    state.receiptReference=reference;state.receiptPhone=phone;state.receiptStatus=result.receipt?.status||null;
+    $("successReceiptUpload").hidden=state.service.receipt_upload_enabled!==true;
+    $("deleteUploadedReceipt").hidden=!state.receiptStatus;
+    $("afterReceiptStatus").textContent=state.receiptStatus?"رسید در انتظار بررسی است.":"اگر پرداخت انجام داده‌اید، رسید را همین‌جا ارسال کنید.";
     $("bookingForm").querySelectorAll(".form-section,.payment-section,.submit-button,.footer-note").forEach((el)=>el.hidden=true);
     $("successState").scrollIntoView({behavior:"smooth",block:"center"});
     toast("نوبت با موفقیت ثبت شد.");
@@ -743,6 +747,34 @@ async function submitBooking(event) {
     if(state.turnstileId!==null&&window.turnstile){window.turnstile.reset(state.turnstileId);state.turnstileToken="";}
     updateSubmit();
   }
+}
+async function uploadPostBookingReceipt() {
+  const file=$('afterBookingReceiptInput').files?.[0];
+  if(!file){toast('ابتدا تصویر رسید را انتخاب کنید.');return;}
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024){$('afterReceiptStatus').textContent='فقط JPG، PNG یا WebP تا ۵ مگابایت مجاز است.';return;}
+  const button=$('afterBookingReceiptUpload');button.disabled=true;
+  try{
+    const receipt_image_base64=await fileToBase64(file);
+    const result=await api('/api/receipt-upload',{method:'POST',body:JSON.stringify({reference:state.receiptReference,phone:state.receiptPhone,receipt_image_base64,receipt_mime_type:file.type})});
+    state.receiptStatus=result.receipt_status||'pending';
+    $('afterReceiptStatus').textContent='رسید با موفقیت ارسال شد و در انتظار بررسی مدیر است.';
+    $('deleteUploadedReceipt').hidden=false;$('afterBookingReceiptInput').value='';
+    if(!$('trackingResult').hidden&&$('trackingCode').value.trim())$('trackingForm').requestSubmit();
+    toast('رسید با موفقیت ارسال شد.');
+  }catch(error){$('afterReceiptStatus').textContent=error.message==='receipt_owner_verification_failed'?'کد پیگیری و شماره موبایل با هم مطابقت ندارند.':'ارسال رسید انجام نشد؛ دوباره تلاش کنید.';}
+  finally{button.disabled=false;}
+}
+async function deletePostBookingReceipt() {
+  if(!state.receiptReference||!state.receiptPhone)return;
+  const button=$('deleteUploadedReceipt');button.disabled=true;
+  try{
+    await api('/api/receipt-delete',{method:'POST',body:JSON.stringify({reference:state.receiptReference,phone:state.receiptPhone})});
+    state.receiptStatus=null;$('deleteUploadedReceipt').hidden=true;
+    $('afterReceiptStatus').textContent='رسید حذف شد؛ می‌توانید تصویر جدید ارسال کنید.';
+    if(!$('trackingResult').hidden&&$('trackingCode').value.trim())$('trackingForm').requestSubmit();
+    toast('رسید حذف شد.');
+  }catch(error){$('afterReceiptStatus').textContent='حذف رسید انجام نشد؛ ممکن است رسید قبلاً تأیید شده باشد.';}
+  finally{button.disabled=false;}
 }
 async function submitTracking(event) {
   event.preventDefault();const reference=en($("trackingCode").value.trim()).replace(/\\s/g,"").toUpperCase();
@@ -928,6 +960,8 @@ async function init() {
   });
   $("bookingForm").addEventListener("submit", PREVIEW_MODE ? (event) => { event.preventDefault(); toast("این نسخه فقط پیش‌نمایش است؛ رزروی ثبت نمی‌شود."); } : submitBooking);
   $("trackingForm").addEventListener("submit", submitTracking);
+  $("afterBookingReceiptUpload")?.addEventListener("click",uploadPostBookingReceipt);
+  $("deleteUploadedReceipt")?.addEventListener("click",deletePostBookingReceipt);
   $("copyBookingCode")?.addEventListener("click", async () => {
     const code = $("bookingCode").textContent.trim();
     if (!code) return;
