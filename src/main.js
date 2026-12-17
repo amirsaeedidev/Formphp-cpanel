@@ -180,9 +180,28 @@ function applyFormTheme(themeId) {
   root.style.colorScheme = theme.dark ? "dark" : "light";
 }
 
+let deferredPwaInstall=null,pwaManifestUrl=null;
+const pwaIsIos=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
+const pwaIsInstalled=()=>window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+function pwaThemeColor(id){return({pastel_pink:"#d98da8",pastel_purple:"#a18bd0",cream_brown:"#85837f",white:"#f8fafc",black:"#111214"})[id]||"#85837f";}
+function updatePwaIdentity(business={}){
+ const name=String(business.name||"رزرو نوبت").trim().slice(0,70)||"رزرو نوبت",theme=pwaThemeColor(business.form?.theme_id||"pastel_pink"),logo=safeUrl(business.logo_url)||new URL("./assets/favicon.svg",location.href).href;
+ const manifest={id:location.pathname,name:name+" | رزرو نوبت",short_name:name.slice(0,24)||"رزرو نوبت",description:business.form?.subtitle||"رزرو آنلاین نوبت",lang:"fa",dir:"rtl",start_url:"./?source=pwa",scope:"./",display:"standalone",display_override:["standalone","minimal-ui"],orientation:"portrait",background_color:theme,theme_color:theme,icons:[{src:logo,sizes:"192x192",type:logo.endsWith(".svg")?"image/svg+xml":"image/png",purpose:"any"},{src:logo,sizes:"512x512",type:logo.endsWith(".svg")?"image/svg+xml":"image/png",purpose:"any maskable"}]};
+ const link=$("pwaManifestLink");if(link){if(pwaManifestUrl)URL.revokeObjectURL(pwaManifestUrl);pwaManifestUrl=URL.createObjectURL(new Blob([JSON.stringify(manifest)],{type:"application/manifest+json"}));link.href=pwaManifestUrl;}
+ $("pwaThemeColor")?.setAttribute("content",theme);$("pwaAppleIcon")?.setAttribute("href",logo);$("pwaInstallIcon")?.setAttribute("src",logo);
+ $("pwaInstallIcon")?.addEventListener("error",()=>{$("pwaInstallIcon").src="./assets/favicon.svg";},{once:true});
+ $("pwaInstallTitle").textContent="نصب اپلیکیشن "+name;$("pwaInstallDescription").textContent="فرم رزرو "+name+" را به صفحه اصلی اضافه کنید و مانند یک اپلیکیشن مستقل باز کنید.";refreshPwaInstallUI();
+}
+function refreshPwaInstallUI(){const s=$("pwaInstallSection"),b=$("pwaInstallButton"),i=$("pwaIosGuide"),d=$("pwaInstalledStatus"),h=$("pwaInstallHint");if(!s)return;s.hidden=false;const installed=pwaIsInstalled();b.hidden=installed||!deferredPwaInstall;i.hidden=installed||!pwaIsIos;d.hidden=!installed;h.hidden=installed||pwaIsIos||Boolean(deferredPwaInstall);if(!installed&&!pwaIsIos&&!deferredPwaInstall)h.textContent="اگر دکمه نصب نمایش داده نشد، از منوی مرورگر گزینه «افزودن به صفحه اصلی» یا «Install app» را انتخاب کنید.";}
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredPwaInstall=e;refreshPwaInstallUI();});
+window.addEventListener("appinstalled",()=>{deferredPwaInstall=null;refreshPwaInstallUI();toast("اپلیکیشن رزرو با موفقیت نصب شد.");});
+$("pwaInstallButton")?.addEventListener("click",async()=>{if(!deferredPwaInstall)return;deferredPwaInstall.prompt();await deferredPwaInstall.userChoice;deferredPwaInstall=null;refreshPwaInstallUI();});
+if("serviceWorker"in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{scope:"./"}).then(r=>r.update()).catch(e=>console.warn("[PWA] Service worker registration failed",e)));
+
 function renderBrand(business = {}) {
   const previewTheme = PREVIEW_MODE ? new URLSearchParams(location.search).get("theme") : null;
   applyFormTheme(previewTheme || business.form?.theme_id || "pastel_pink");
+  updatePwaIdentity(business);
   const name = business.name || "آرایشگاه";
   $("brandName").textContent = name;
   $("pageTitle").textContent = business.form?.title || "نوبت خود را ثبت کنید";
