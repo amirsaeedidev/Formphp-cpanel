@@ -296,26 +296,69 @@ function renderBrand(business = {}) {
   $("locationSheetTitle").textContent = `موقعیت ${name}`;
   $("locationSheetAddress").textContent = locationData.address || "برای مشاهده مسیر، یکی از مسیریاب‌ها را انتخاب کنید.";
 
-  const labels = { google: "Google Maps", neshan: "نشان", waze: "Waze", osm: "OpenStreetMap", balad: "بلد" };
-  const destination = hasCoordinates ? `${latitude},${longitude}` : String(locationData.address || "");
+  const navSettings = locationData.navigation_services && typeof locationData.navigation_services === "object"
+    ? locationData.navigation_services : {};
+  const labels = { google_maps: "Google Maps", waze: "Waze", snapp: "اسنپ", tapsi: "تپسی", balad: "بلد", neshan: "نشان" };
+  const icons = {
+    google_maps: "./assets/icons/nav/google.svg",
+    waze: "./assets/icons/nav/waze.svg",
+    snapp: "./assets/icons/nav/snapp.svg",
+    tapsi: "./assets/icons/nav/tapsi.svg",
+    balad: "./assets/icons/nav/balad.svg",
+    neshan: "./assets/icons/nav/neshan.svg"
+  };
+  const destination = hasCoordinates ? `${latitude},${longitude}` : String(locationData.address || "").trim();
+  const encodedDestination = encodeURIComponent(destination);
   const linkMap = {};
-  if (hasCoordinates) {
-    linkMap.google = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
-    linkMap.neshan = `https://neshan.org/maps/@${latitude},${longitude},16.0z,0.0p`;
-    linkMap.waze = `https://waze.com/ul?ll=${encodeURIComponent(destination)}&navigate=yes`;
-    linkMap.osm = `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=17/${latitude}/${longitude}`;
-  } else if (destination) {
-    linkMap.google = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(destination)}`;
+  if (destination) {
+    if (hasCoordinates) {
+      linkMap.google_maps = `https://www.google.com/maps/dir/?api=1&destination=${encodedDestination}`;
+      linkMap.waze = `https://waze.com/ul?ll=${encodedDestination}&navigate=yes`;
+      linkMap.neshan = `https://nshn.ir/?lat=${latitude}&lng=${longitude}`;
+      linkMap.balad = `https://balad.ir/?lat=${latitude}&lng=${longitude}`;
+      linkMap.snapp = `https://app.snapp.taxi/?destination=${encodedDestination}`;
+      linkMap.tapsi = `https://app.tapsi.cab/?destination=${encodedDestination}`;
+    } else {
+      linkMap.google_maps = `https://www.google.com/maps/search/?api=1&query=${encodedDestination}`;
+      linkMap.waze = `https://waze.com/ul?q=${encodedDestination}&navigate=yes`;
+      linkMap.neshan = `https://neshan.org/maps/search/${encodedDestination}`;
+      linkMap.balad = `https://balad.ir/search?q=${encodedDestination}`;
+      linkMap.snapp = `https://app.snapp.taxi/?destination=${encodedDestination}`;
+      linkMap.tapsi = `https://app.tapsi.cab/?destination=${encodedDestination}`;
+    }
   }
-  const configuredLinks = locationData.links && typeof locationData.links === "object" ? locationData.links : {};
-  Object.entries(configuredLinks).forEach(([key, value]) => {
-    const url = safeUrl(typeof value === "string" ? value : value?.url);
-    if (url) linkMap[key] = url;
-  });
-  const linkItems = Object.entries(linkMap).map(([key, url]) => ({ key, label: labels[key] || "مسیریاب", url }));
-  $("locationSheetLinks").innerHTML = linkItems.map((item) =>
-    `<a class="location-sheet-link" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer"><span class="location-sheet-link-icon" aria-hidden="true">⌖</span><span>${escapeHtml(item.label)}</span><span class="location-sheet-link-arrow" aria-hidden="true">↗</span></a>`
-  ).join("") || '<p class="location-sheet-empty">هنوز لینک مسیریابی برای این مجموعه ثبت نشده است.</p>';
+  const linkItems = Object.entries(linkMap)
+    .filter(([key]) => navSettings[key] !== false)
+    .map(([key, url]) => ({ key, label: labels[key], url, icon: icons[key] }));
+  $("locationSheetLinks").replaceChildren();
+  if (linkItems.length) {
+    linkItems.forEach((item) => {
+      const link = document.createElement("a");
+      link.className = "location-sheet-link navigation-app";
+      link.href = item.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      const icon = document.createElement("img");
+      icon.className = "location-sheet-link-icon";
+      icon.src = item.icon;
+      icon.alt = "";
+      icon.width = 30;
+      icon.height = 30;
+      const label = document.createElement("span");
+      label.textContent = item.label;
+      const arrow = document.createElement("span");
+      arrow.className = "location-sheet-link-arrow";
+      arrow.textContent = "↗";
+      arrow.setAttribute("aria-hidden", "true");
+      link.append(icon, label, arrow);
+      $("locationSheetLinks").append(link);
+    });
+  } else {
+    const empty = document.createElement("p");
+    empty.className = "location-sheet-empty";
+    empty.textContent = "در حال حاضر مسیریابی برای این مجموعه فعال نیست.";
+    $("locationSheetLinks").append(empty);
+  }
 }
 
 function safeUrl(value) {
