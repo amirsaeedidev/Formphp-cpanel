@@ -107,7 +107,7 @@ function saveLocalReceipt(array $receipt, array $config): string {
 }
 
 function finalizeLocalReceipt(string $tmp, array $receipt, string $reference): void {
-    if (!preg_match('/^DT-[A-F0-9]{16}$/', $reference)) {
+    if (!preg_match('/^(?:[0-9]{6}|DT-[A-F0-9]{16}|[0-9A-Z]{9,12})$/', $reference)) {
         @unlink($tmp);
         return;
     }
@@ -229,7 +229,7 @@ if ($action === 'slots' || $action === 'calendar') {
 }
 if ($action === 'lookup') {
     $reference = strtoupper(trim((string)($body['reference'] ?? '')));
-    if (!preg_match('/^DT-[A-F0-9]{16}$/', $reference)) reply(['error' => 'invalid_tracking_code'], 400);
+    if (!preg_match('/^(?:[0-9]{6}|DT-[A-F0-9]{16}|[0-9A-Z]{9,12})$/', $reference)) reply(['error' => 'invalid_tracking_code'], 400);
     $query['reference'] = $reference;
 }
 
