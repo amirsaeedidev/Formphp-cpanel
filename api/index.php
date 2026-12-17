@@ -291,8 +291,16 @@ if ($action === 'manifest') {
         $iconType = 'image/svg+xml';
         $iconSizes = 'any';
     } else {
-        $iconType = preg_match('/\\.svg(?:[?#]|$)/i', $logo) ? 'image/svg+xml' : 'image/png';
-        $iconSizes = '192x192';
+        $logoPath = (string)(parse_url($logo, PHP_URL_PATH) ?: '');
+        $logoExtension = strtolower(pathinfo($logoPath, PATHINFO_EXTENSION));
+        $iconType = match ($logoExtension) {
+            'png' => 'image/png',
+            'jpg', 'jpeg' => 'image/jpeg',
+            'webp' => 'image/webp',
+            'svg' => 'image/svg+xml',
+            default => 'image/png',
+        };
+        $iconSizes = $logoExtension === 'svg' ? 'any' : '512x512';
     }
     $themeColors = [
         'pastel_pink' => '#d98da8',
