@@ -316,20 +316,20 @@ function renderBrand(business = {}) {
       linkMap.waze = `https://waze.com/ul?ll=${encodedDestination}&navigate=yes`;
       linkMap.neshan = `https://nshn.ir/?lat=${latitude}&lng=${longitude}`;
       linkMap.balad = `https://balad.ir/?lat=${latitude}&lng=${longitude}`;
-      linkMap.snapp = `https://app.snapp.taxi/?destination=${encodedDestination}`;
-      linkMap.tapsi = `https://app.tapsi.cab/?destination=${encodedDestination}`;
+      linkMap.snapp = "https://snapp.ir/";
+      linkMap.tapsi = "https://tapsi.ir/";
     } else {
       linkMap.google_maps = `https://www.google.com/maps/search/?api=1&query=${encodedDestination}`;
       linkMap.waze = `https://waze.com/ul?q=${encodedDestination}&navigate=yes`;
       linkMap.neshan = `https://neshan.org/maps/search/${encodedDestination}`;
       linkMap.balad = `https://balad.ir/search?q=${encodedDestination}`;
-      linkMap.snapp = `https://app.snapp.taxi/?destination=${encodedDestination}`;
-      linkMap.tapsi = `https://app.tapsi.cab/?destination=${encodedDestination}`;
+      linkMap.snapp = "https://snapp.ir/";
+      linkMap.tapsi = "https://tapsi.ir/";
     }
   }
   const linkItems = Object.entries(linkMap)
     .filter(([key]) => navSettings[key] !== false)
-    .map(([key, url]) => ({ key, label: labels[key], url, icon: icons[key] }));
+    .map(([key, url]) => ({ key, label: labels[key], url, icon: icons[key], copyDestination: key === "snapp" || key === "tapsi" }));
   $("locationSheetLinks").replaceChildren();
   if (linkItems.length) {
     linkItems.forEach((item) => {
@@ -351,6 +351,18 @@ function renderBrand(business = {}) {
       arrow.textContent = "↗";
       arrow.setAttribute("aria-hidden", "true");
       link.append(icon, label, arrow);
+      if (item.copyDestination) link.addEventListener("click", () => {
+        const copy = async () => {
+          try { await navigator.clipboard.writeText(destination); }
+          catch {
+            const field = document.createElement("textarea"); field.value = destination; field.setAttribute("readonly", "");
+            field.style.cssText = "position:fixed;opacity:0"; document.body.append(field); field.select();
+            try { document.execCommand("copy"); } catch {} field.remove();
+          }
+          toast("آدرس یا مختصات مجموعه کپی شد؛ در سرویس تاکسی به‌عنوان مقصد وارد کنید.");
+        };
+        copy();
+      });
       $("locationSheetLinks").append(link);
     });
   } else {
