@@ -733,7 +733,7 @@ async function submitBooking(event) {
     if(state.receiptData){payload.receipt_image_base64=state.receiptData;payload.receipt_mime_type=state.receipt.type;}
     const result=await api("/api/book",{method:"POST",body:JSON.stringify(payload)});
     const reference=result.appointment?.reference||result.appointment?.reference_code||"";
-    $("successState").hidden=false;playSuccessAnimation();$("successMessage").textContent=result.requires_receipt_review?"رسید شما دریافت شد و پس از بررسی، وضعیت نوبت به‌روزرسانی می‌شود.":"درخواست شما ثبت شد.";
+    $("successState").hidden=false;playSuccessAnimation();$("successMessage").textContent=(result.requires_receipt_review?"رسید شما دریافت شد و پس از بررسی، وضعیت نوبت به‌روزرسانی می‌شود.":"نوبت شما با موفقیت رزرو شد.")+" کد پیگیری: "+reference;
     $("bookingCode").textContent=reference;
     $("bookingForm").querySelectorAll(".form-section,.payment-section,.submit-button,.footer-note").forEach((el)=>el.hidden=true);
     $("successState").scrollIntoView({behavior:"smooth",block:"center"});
@@ -748,7 +748,7 @@ async function submitBooking(event) {
   }
 }
 async function submitTracking(event) {
-  event.preventDefault();const reference=$("trackingCode").value.trim().toUpperCase();
+  event.preventDefault();const reference=en($("trackingCode").value.trim()).replace(/\\s/g,"").toUpperCase();
   try {
     const result=await api("/api/lookup",{method:"POST",body:JSON.stringify({reference,turnstile_token:state.turnstileToken})});
     const item=result.appointments?.[0];if(!item)throw new Error("booking_not_found");
@@ -925,7 +925,7 @@ async function init() {
     if (event.key === "Escape") closeLocationSheet();
   });
   $("bookingForm").addEventListener("submit", PREVIEW_MODE ? (event) => { event.preventDefault(); toast("این نسخه فقط پیش‌نمایش است؛ رزروی ثبت نمی‌شود."); } : submitBooking);
-  $("trackingForm").addEventListener("submit", submitTracking);
+  $("trackingForm").addEventListener("submit", submitTracking);\n  $("copyBookingCode")?.addEventListener("click", async () => {\n    const code = $("bookingCode").textContent.trim();\n    if (!code) return;\n    try { await navigator.clipboard.writeText(code); toast("کد پیگیری کپی شد."); }\n    catch { toast("کپی کد در این مرورگر در دسترس نیست."); }\n  });
   $("receiptInput").addEventListener("change",async(event)=>{
     const file=event.target.files?.[0];if(!file)return;
     if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){$("receiptError").textContent="فقط تصویر JPG، PNG یا WebP تا ۵ مگابایت مجاز است.";event.target.value="";return;}
