@@ -142,6 +142,8 @@ $methods = [
     'slots' => 'GET',
     'book' => 'POST',
     'lookup' => 'POST',
+    'receipt-upload' => 'POST',
+    'receipt-delete' => 'POST',
 ];
 if (!isset($methods[$action])) reply(['error' => 'not_found'], 404);
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -233,7 +235,7 @@ if ($action === 'lookup') {
     $query['reference'] = $reference;
 }
 
-if ($action === 'book') enforceLocalBookingRateLimit();
+if (in_array($action, ['book', 'receipt-upload', 'receipt-delete'], true)) enforceLocalBookingRateLimit();
 $receipt = $action === 'book' ? receiptImage($body) : null;
 $localReceiptTmp = $receipt ? saveLocalReceipt($receipt, $config) : null;
 
