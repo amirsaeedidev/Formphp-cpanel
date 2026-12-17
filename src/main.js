@@ -482,32 +482,25 @@ function renderServices(services = []) {
 function renderPayment() {
   const service = state.service;
   if (!service) { $("paymentSection").hidden = true; return; }
-  const deposit = Number(service.deposit_toman || 0);
-  $("paymentSection").hidden = deposit <= 0;
+  const deposit = Math.max(0, Number(service.deposit_toman || 0));
+  const receiptEnabled = service.receipt_upload_enabled === true;
+  const receiptRequired = receiptEnabled && service.receipt_required === true;
+  const cardTransferEnabled = service.card_transfer_enabled !== false;
+  const onlinePaymentEnabled = service.online_payment_enabled === true;
+  $("paymentSection").hidden = !(deposit > 0 || receiptEnabled || cardTransferEnabled || onlinePaymentEnabled);
   $("receiptError").textContent = "";
-  if (deposit <= 0) return;
   $("servicePrice").textContent = money(service.price_toman);
-  $("depositPrice").textContent = money(deposit);
+  $("depositPrice").textContent = deposit > 0 ? money(deposit) : "بدون پیش‌پرداخت";
   const payment = state.catalog?.business?.payment || {};
-  // Keep the Cloudflare form's card-to-card display contract, but tolerate
-  // older catalog responses that provide card details without an enabled flag.
-  const paymentEnabled = payment.enabled === true ||
-    (payment.enabled == null && Boolean(payment.card_number || payment.sheba));
-  if (!paymentEnabled) {
-    $("uploaderWrap").hidden = false;
-    $("uploadArea").hidden = true;
-    $("paymentCard").hidden = true;
-    $("transferBox").hidden = true;
-    $("paymentInstructions").hidden = true;
-    $("receiptError").textContent = "";
-    return;
-  }
-  $("uploaderWrap").hidden = false;
-  $("uploadArea").hidden = false;
-  $("paymentInstructions").hidden = !payment.instructions;
-  $("paymentInstructions").textContent = payment.instructions || "";
-  if (payment.card_number || payment.sheba) {
-    $("paymentCard").hidden = false;
+  const paymentEnabled = cardTransferEnabled && (payment.enabled === true ||
+    (payment.enabled == null && Boolean(payment.card_number || payment.sheba)));
+  $("paymentCard").hidden = !paymentEnabled || !(payment.card_number || payment.sheba);
+  $("transferBox").hidden = deposit <= 0;
+  $("uploaderWrap").hidden = !receiptEnabled;
+  $("uploadArea").hidden = !receiptEnabled;
+  $("paymentInstructions").hidden = !paymentEnabled || !payment.instructions;
+  $("paymentInstructions").textContent = paymentEnabled ? (payment.instructions || "") : "";
+  if (paymentEnabled && (payment.card_number || payment.sheba)) {
     $("bankName").textContent = payment.bank_name || payment.card_label || "اطلاعات واریز";
     const bankLogo = $("bankLogo");
     const bankLogoUrl = safeUrl(payment.bank_logo_url);
@@ -521,10 +514,14 @@ function renderPayment() {
     $("cardNumber").textContent = payment.card_number ? en(payment.card_number).replace(/\\D/g, "").replace(/(\\d{4})(?=\\d)/g, "$1 ") : payment.sheba;
     $("cardHolder").textContent = payment.card_holder || payment.account_holder || "—";
     $("copyCard").textContent = payment.card_number ? "کپی شماره کارت" : "کپی شماره شبا";
-  } else {
-    $("paymentCard").hidden = true;
   }
-  $("transferBox").hidden = false; $("rialAmount").textContent = money(deposit * 10).replace(" تومان","");
+  $("rialAmount").textContent = deposit > 0 ? money(deposit * 10).replace(" تومان","") : "—";
+  const uploadCopy = $("uploadArea")?.querySelector(".upload-copy");
+  if (uploadCopy) uploadCopy.innerHTML = `<strong>تصویر رسید پرداخت ${receiptRequired ? '<em>*</em>' : '(اختیاری)'}</strong><small>JPG، PNG یا WebP؛ حداکثر ۵ مگابایت</small>`;
+  if (onlinePaymentEnabled) {
+    $("paymentInstructions").hidden = false;
+    $("paymentInstructions").textContent = "پرداخت آنلاین برای این خدمت فعال شده؛ اتصال درگاه پرداخت باید در سمت مجموعه پیکربندی شود.";
+  }
 }
 async function loadDates() {
   const grid = $("dateGrid");
@@ -724,7 +721,7 @@ async function submitBooking(event) {
   if(name.length<2){$("nameError").textContent="نام معتبر وارد کنید.";return;}
   if(phone.replace(/\D/g,"").length<10){$("phoneError").textContent="شماره موبایل معتبر وارد کنید.";return;}
   const deposit=Number(state.service.deposit_toman||0);
-  if(deposit>0&&!state.receiptData){$("receiptError").textContent="برای ثبت این خدمت، تصویر رسید بیعانه لازم است.";return;}
+  if(state.service.receipt_upload_enabled===true&&state.service.receipt_required===true&&!state.receiptData){$("receiptError").textContent="برای ثبت این خدمت، تصویر رسید پرداخت الزامی است.";return;}
   if(state.config?.turnstileEnabled!==false&&!state.turnstileToken){toast("ابتدا تأیید امنیتی را انجام دهید.");return;}
   state.busy=true;$("submitButton").classList.add("is-loading");updateSubmit();
   try {
