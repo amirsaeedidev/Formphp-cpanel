@@ -864,6 +864,9 @@ async function startLiveRefresh() {
           refreshCatalog().then(() => refreshAvailability());
         } else if (["appointments", "appointment_services", "employee_working_hours", "business_holidays", "appointment_receipts"].includes(table)) {
           refreshAvailability();
+          if (table === "appointment_receipts" && !$("trackingResult").hidden && $("trackingCode").value.trim()) {
+            $("trackingForm").requestSubmit();
+          }
         }
       })
       .subscribe((status) => {
