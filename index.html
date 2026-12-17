@@ -102,7 +102,7 @@
 
       <button id="submitButton" class="submit-button" type="submit" disabled><span class="button-label">ثبت درخواست نوبت</span><span class="button-loader"></span></button>
       <p class="footer-note">ظرفیت، قیمت و اطلاعات نوبت در سرور بررسی می‌شوند.</p>
-      <div id="successState" class="success-state" hidden><div id="successAnimation" class="success-animation" aria-hidden="true"></div><h2>درخواست نوبت ثبت شد</h2><p id="successMessage">کد پیگیری خود را نگه دارید.</p><span id="bookingCode" class="booking-code"></span></div>
+      <div id="successState" class="success-state" hidden><div id="successAnimation" class="success-animation" aria-hidden="true"></div><h2>درخواست نوبت ثبت شد</h2><p id="successMessage">کد پیگیری خود را نگه دارید.</p><span id="bookingCode" class="booking-code" dir="ltr"></span><button id="copyBookingCode" type="button" class="dark-pill">کپی کد پیگیری</button></div>
       <div id="turnstileContainer" class="turnstile-container"></div>
     </form>
 
@@ -135,7 +135,7 @@
       <div class="section-heading"><h2>پیگیری نوبت</h2><p>با کد پیگیری، وضعیت درخواست خود را مشاهده کنید.</p></div>
       <form id="trackingForm" class="tracking-form">
         <label for="trackingCode">کد پیگیری</label>
-        <input id="trackingCode" dir="ltr" autocomplete="off" placeholder="DT-DEMO-001" maxlength="19" required>
+        <input id="trackingCode" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="مثلاً 004281" maxlength="19" aria-describedby="trackingDemoNote" required>
         <button type="submit" class="dark-pill">پیگیری</button>
         <p id="trackingDemoNote" class="tracking-demo-note" hidden>کد نمایشی برای تست: <bdi dir="ltr">DT-DEMO-001</bdi></p>
       </form>
