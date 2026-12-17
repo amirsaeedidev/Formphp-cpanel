@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "رزرو آنلاین نوبت",
+  "short_name": "رزرو نوبت",
+  "description": "فرم رزرو آنلاین نوبت",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#85837f",
+  "theme_color": "#85837f",
+  "icons": [
+    {"src": "./assets/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"},
+    {"src": "./assets/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable"}
+  ]
+}
