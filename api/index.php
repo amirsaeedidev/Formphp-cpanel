@@ -137,6 +137,7 @@ $action = basename(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: ''
 if ($action === 'index.php') $action = (string)($_GET['action'] ?? '');
 $methods = [
     'config' => 'GET',
+    'manifest' => 'GET',
     'catalog' => 'GET',
     'calendar' => 'GET',
     'slots' => 'GET',
@@ -208,7 +209,7 @@ if ($method === 'POST') {
     }
 }
 
-$query = ['action' => $action, 'slug' => $slug];
+$query = ['action' => $action === 'manifest' ? 'catalog' : $action, 'slug' => $slug];
 if ($action === 'slots' || $action === 'calendar') {
     $serviceId = (string)($_GET['service_id'] ?? '');
     if (!preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i', $serviceId)) {
@@ -278,6 +279,49 @@ if ($response === false) {
 }
 
 $decoded = json_decode($response, true);
+if ($action === 'manifest') {
+    if ($status < 200 || $status >= 300 || !is_array($decoded)) reply(['error' => 'pwa_manifest_unavailable'], 503);
+    $business = is_array($decoded['business'] ?? null) ? $decoded['business'] : [];
+    $form = is_array($business['form'] ?? null) ? $business['form'] : [];
+    $name = trim((string)($business['name'] ?? 'رزرو آنلاین نوبت'));
+    if ($name === '') $name = 'رزرو آنلاین نوبت';
+    $logo = (string)($business['logo_url'] ?? '');
+    if (!filter_var($logo, FILTER_VALIDATE_URL) || !str_starts_with(strtolower($logo), 'https://')) {
+        $logo = '../assets/favicon.svg';
+        $iconType = 'image/svg+xml';
+        $iconSizes = 'any';
+    } else {
+        $iconType = preg_match('/\\.svg(?:[?#]|$)/i', $logo) ? 'image/svg+xml' : 'image/png';
+        $iconSizes = '192x192';
+    }
+    $themeColors = [
+        'pastel_pink' => '#d98da8',
+        'pastel_purple' => '#a18bd0',
+        'cream_brown' => '#85837f',
+        'white' => '#f8fafc',
+        'black' => '#111214',
+    ];
+    $theme = $themeColors[(string)($form['theme_id'] ?? 'cream_brown')] ?? '#85837f';
+    reply([
+        'id' => '../',
+        'name' => $name . ' | رزرو نوبت',
+        'short_name' => mb_substr($name, 0, 24),
+        'description' => (string)($form['subtitle'] ?? 'رزرو آنلاین نوبت'),
+        'lang' => 'fa',
+        'dir' => 'rtl',
+        'start_url' => '../?source=pwa',
+        'scope' => '../',
+        'display' => 'standalone',
+        'display_override' => ['standalone', 'minimal-ui'],
+        'orientation' => 'portrait',
+        'background_color' => $theme,
+        'theme_color' => $theme,
+        'icons' => [
+            ['src' => $logo, 'sizes' => $iconSizes, 'type' => $iconType, 'purpose' => 'any'],
+            ['src' => $logo, 'sizes' => $iconSizes === 'any' ? 'any' : '512x512', 'type' => $iconType, 'purpose' => 'any maskable'],
+        ],
+    ]);
+}
 if ($localReceiptTmp) {
     if ($status >= 200 && $status < 300 && is_array($decoded)) {
         $reference = (string)($decoded['appointment']['reference'] ?? '');
