@@ -499,7 +499,7 @@ function renderPayment() {
     $("paymentCard").hidden = true;
     $("transferBox").hidden = true;
     $("paymentInstructions").hidden = true;
-    $("receiptError").textContent = "اطلاعات پرداخت این سالن هنوز فعال نشده است؛ لطفاً با آرایشگاه تماس بگیرید.";
+    $("receiptError").textContent = "";
     return;
   }
   $("uploaderWrap").hidden = false;
