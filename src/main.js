@@ -927,7 +927,13 @@ async function init() {
     if (event.key === "Escape") closeLocationSheet();
   });
   $("bookingForm").addEventListener("submit", PREVIEW_MODE ? (event) => { event.preventDefault(); toast("این نسخه فقط پیش‌نمایش است؛ رزروی ثبت نمی‌شود."); } : submitBooking);
-  $("trackingForm").addEventListener("submit", submitTracking);\n  $("copyBookingCode")?.addEventListener("click", async () => {\n    const code = $("bookingCode").textContent.trim();\n    if (!code) return;\n    try { await navigator.clipboard.writeText(code); toast("کد پیگیری کپی شد."); }\n    catch { toast("کپی کد در این مرورگر در دسترس نیست."); }\n  });
+  $("trackingForm").addEventListener("submit", submitTracking);
+  $("copyBookingCode")?.addEventListener("click", async () => {
+    const code = $("bookingCode").textContent.trim();
+    if (!code) return;
+    try { await navigator.clipboard.writeText(code); toast("کد پیگیری کپی شد."); }
+    catch { toast("کپی کد در این مرورگر در دسترس نیست."); }
+  });
   $("receiptInput").addEventListener("change",async(event)=>{
     const file=event.target.files?.[0];if(!file)return;
     if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){$("receiptError").textContent="فقط تصویر JPG، PNG یا WebP تا ۵ مگابایت مجاز است.";event.target.value="";return;}
