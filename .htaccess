@@ -1,6 +1,6 @@
 Options -Indexes
 RewriteEngine On
-RewriteRule ^api/(config|manifest|catalog|calendar|slots|book|lookup)/?$ api/index.php [QSA,L]
+RewriteRule ^api/(config|manifest|catalog|calendar|slots|book|lookup|receipt-upload|receipt-delete)/?$ api/index.php [QSA,L]
 
 <FilesMatch "^(\.env|\.git|README\.md)$">
   Require all denied

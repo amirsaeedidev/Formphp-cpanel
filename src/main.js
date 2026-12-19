@@ -8,6 +8,25 @@ const state = {
   busy: false, calendar: [], calendarRequest: 0, slotsRequest: 0,
   realtimeClient: null, realtimeChannel: null, realtimeConnected: false, realtimeFallbackTimer: null,
 };
+
+function clearReceipt() {
+  if (state.receiptPreviewUrl) {
+    try { URL.revokeObjectURL(state.receiptPreviewUrl); } catch (_) {}
+  }
+  state.receiptPreviewUrl = null;
+  state.receipt = null;
+  state.receiptData = null;
+  const input = $("receiptInput");
+  if (input) input.value = "";
+  const preview = $("receiptPreview");
+  if (preview) preview.hidden = true;
+  const image = $("previewImage");
+  if (image) image.removeAttribute("src");
+  const uploadArea = $("uploadArea");
+  if (uploadArea) uploadArea.hidden = false;
+  const error = $("receiptError");
+  if (error) error.textContent = "";
+}
 const money = (value) => new Intl.NumberFormat("fa-IR").format(Number(value || 0)) + " تومان";
 const fa = (value) => String(value).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
 const en = (value) => String(value).replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
@@ -180,23 +199,98 @@ function applyFormTheme(themeId) {
   root.style.colorScheme = theme.dark ? "dark" : "light";
 }
 
-let deferredPwaInstall=null;
-const pwaIsIos=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
-const pwaIsInstalled=()=>window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
-function pwaThemeColor(id){return({pastel_pink:"#d98da8",pastel_purple:"#a18bd0",cream_brown:"#85837f",white:"#f8fafc",black:"#111214"})[id]||"#85837f";}
-function updatePwaIdentity(business={}){
- const name=String(business.name||"رزرو نوبت").trim().slice(0,70)||"رزرو نوبت",theme=pwaThemeColor(business.form?.theme_id||"pastel_pink"),logo=safeUrl(business.logo_url)||new URL("./assets/favicon.svg",location.href).href;
- const manifest={id:location.pathname,name:name+" | رزرو نوبت",short_name:name.slice(0,24)||"رزرو نوبت",description:business.form?.subtitle||"رزرو آنلاین نوبت",lang:"fa",dir:"rtl",start_url:"./?source=pwa",scope:"./",display:"standalone",display_override:["standalone","minimal-ui"],orientation:"portrait",background_color:theme,theme_color:theme,icons:[{src:logo,sizes:logo.endsWith(".svg")?"any":"512x512",type:(new URL(logo,location.href).pathname.toLowerCase().endsWith(".svg")?"image/svg+xml":new URL(logo,location.href).pathname.toLowerCase().endsWith(".webp")?"image/webp":new URL(logo,location.href).pathname.toLowerCase().endsWith(".jpg")||new URL(logo,location.href).pathname.toLowerCase().endsWith(".jpeg")?"image/jpeg":"image/png"),purpose:"any"},{src:logo,sizes:logo.endsWith(".svg")?"any":"512x512",type:(new URL(logo,location.href).pathname.toLowerCase().endsWith(".svg")?"image/svg+xml":new URL(logo,location.href).pathname.toLowerCase().endsWith(".webp")?"image/webp":new URL(logo,location.href).pathname.toLowerCase().endsWith(".jpg")||new URL(logo,location.href).pathname.toLowerCase().endsWith(".jpeg")?"image/jpeg":"image/png"),purpose:"any maskable"}]};
- const link=$("pwaManifestLink");if(link)link.href=PREVIEW_MODE?"./manifest.json":"./api/manifest";
- $("pwaThemeColor")?.setAttribute("content",theme);$("pwaAppleIcon")?.setAttribute("href",logo);$("pwaInstallIcon")?.setAttribute("src",logo);$("faviconLink")?.setAttribute("href",logo);
- $("pwaInstallIcon")?.addEventListener("error",()=>{$("pwaInstallIcon").src="./assets/favicon.svg";},{once:true});
- $("pwaInstallTitle").textContent="نصب اپلیکیشن "+name;$("pwaInstallDescription").textContent="فرم رزرو "+name+" را به صفحه اصلی اضافه کنید و مانند یک اپلیکیشن مستقل باز کنید.";refreshPwaInstallUI();
+let deferredPwaInstall = null;
+let pwaInstallAccepted = false;
+const pwaIsIos = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const pwaIsInstalled = () =>
+  pwaInstallAccepted ||
+  Boolean(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+  navigator.standalone === true;
+
+function pwaThemeColor(id) {
+  return ({
+    pastel_pink: "#d98da8",
+    pastel_purple: "#a18bd0",
+    cream_brown: "#85837f",
+    white: "#f8fafc",
+    black: "#111214",
+  })[id] || "#85837f";
 }
-function refreshPwaInstallUI(){const s=$("pwaInstallSection"),b=$("pwaInstallButton"),i=$("pwaIosGuide"),d=$("pwaInstalledStatus"),h=$("pwaInstallHint");if(!s)return;s.hidden=false;const installed=pwaIsInstalled();b.hidden=installed||!deferredPwaInstall;i.hidden=installed||!pwaIsIos;d.hidden=!installed;h.hidden=installed||pwaIsIos||Boolean(deferredPwaInstall);if(!installed&&!pwaIsIos&&!deferredPwaInstall)h.textContent="اگر دکمه نصب نمایش داده نشد، از منوی مرورگر گزینه «افزودن به صفحه اصلی» یا «Install app» را انتخاب کنید.";}
-window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredPwaInstall=e;refreshPwaInstallUI();});
-window.addEventListener("appinstalled",()=>{deferredPwaInstall=null;refreshPwaInstallUI();toast("اپلیکیشن رزرو با موفقیت نصب شد.");});
-$("pwaInstallButton")?.addEventListener("click",async()=>{if(!deferredPwaInstall)return;deferredPwaInstall.prompt();await deferredPwaInstall.userChoice;deferredPwaInstall=null;refreshPwaInstallUI();});
-if("serviceWorker"in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{scope:"./"}).then(r=>r.update()).catch(e=>console.warn("[PWA] Service worker registration failed",e)));
+
+function updatePwaIdentity(business = {}) {
+  const name = String(business.name || "رزرو نوبت").trim().slice(0, 70) || "رزرو نوبت";
+  const theme = pwaThemeColor(business.form?.theme_id || "pastel_pink");
+  const logo = safeUrl(business.logo_url) || new URL("./assets/favicon.svg", location.href).href;
+  const manifestLink = $("pwaManifestLink");
+
+  if (manifestLink && !PREVIEW_MODE) manifestLink.href = "./api/manifest";
+  document.title = name + " | رزرو نوبت";
+  $("appleMobileTitle")?.setAttribute("content", name);
+  $("pwaThemeColor")?.setAttribute("content", theme);
+  $("pwaAppleIcon")?.setAttribute("href", logo);
+  $("faviconLink")?.setAttribute("href", logo);
+  refreshPwaInstallUI();
+}
+
+function refreshPwaInstallUI() {
+  const section = $("pwaInstallSection");
+  const button = $("pwaInstallButton");
+  if (!section || !button) return;
+  const installed = pwaIsInstalled();
+  section.hidden = installed;
+  button.hidden = installed;
+  button.disabled = false;
+}
+
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  deferredPwaInstall = event;
+  refreshPwaInstallUI();
+});
+
+window.addEventListener("appinstalled", () => {
+  deferredPwaInstall = null;
+  pwaInstallAccepted = true;
+  refreshPwaInstallUI();
+});
+
+$("pwaInstallButton")?.addEventListener("click", async () => {
+  if (pwaIsInstalled()) {
+    refreshPwaInstallUI();
+    return;
+  }
+  if (!deferredPwaInstall) {
+    toast(pwaIsIos
+      ? "برای نصب در Safari، اشتراک‌گذاری و سپس «افزودن به صفحه اصلی» را انتخاب کنید."
+      : "از منوی مرورگر گزینه «افزودن به صفحه اصلی» یا «Install app» را انتخاب کنید.");
+    return;
+  }
+
+  const installEvent = deferredPwaInstall;
+  const button = $("pwaInstallButton");
+  if (button) button.disabled = true;
+  try {
+    await installEvent.prompt();
+    const choice = await installEvent.userChoice;
+    if (choice?.outcome === "accepted") pwaInstallAccepted = true;
+  } catch (error) {
+    console.warn("[PWA] Install prompt failed", error);
+    toast("نصب اپلیکیشن از این مرورگر در دسترس نیست.");
+  } finally {
+    deferredPwaInstall = null;
+    refreshPwaInstallUI();
+  }
+});
+
+if ("serviceWorker" in navigator &&
+    (location.protocol === "https:" || location.hostname === "localhost")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js", { scope: "./" })
+      .then((registration) => registration.update())
+      .catch((error) => console.warn("[PWA] Service worker registration failed", error));
+  });
+}
 
 function renderBrand(business = {}) {
   const previewTheme = PREVIEW_MODE ? new URLSearchParams(location.search).get("theme") : null;
@@ -555,26 +649,40 @@ function renderServices(services = []) {
 }
 function renderPayment() {
   const service = state.service;
-  if (!service) { $("paymentSection").hidden = true; return; }
+  if (!service) {
+    $("paymentSection").hidden = true;
+    return;
+  }
+
+  const enabled = (value) => value === true || value === 1 || value === "true";
+  const disabled = (value) => value === false || value === 0 || value === "false";
   const deposit = Math.max(0, Number(service.deposit_toman || 0));
-  const receiptEnabled = service.receipt_upload_enabled === true;
-  const receiptRequired = receiptEnabled && service.receipt_required === true;
-  const cardTransferEnabled = service.card_transfer_enabled !== false;
-  const onlinePaymentEnabled = service.online_payment_enabled === true;
-  $("paymentSection").hidden = !(deposit > 0 || receiptEnabled || cardTransferEnabled || onlinePaymentEnabled);
+  const receiptEnabled = enabled(service.receipt_upload_enabled);
+  const receiptRequired = receiptEnabled && enabled(service.receipt_required);
+  const cardTransferEnabled = !disabled(service.card_transfer_enabled);
+  const onlinePaymentEnabled = enabled(service.online_payment_enabled);
+  const payment = state.catalog?.business?.payment || {};
+  const hasBankDetails = Boolean(payment.card_number || payment.sheba);
+  const paymentEnabled = cardTransferEnabled && (
+    enabled(payment.enabled) ||
+    (payment.enabled == null && hasBankDetails)
+  );
+
+  $("paymentSection").hidden = !(
+    deposit > 0 || receiptEnabled || cardTransferEnabled || onlinePaymentEnabled
+  );
   $("receiptError").textContent = "";
   $("servicePrice").textContent = money(service.price_toman);
   $("depositPrice").textContent = deposit > 0 ? money(deposit) : "بدون پیش‌پرداخت";
-  const payment = state.catalog?.business?.payment || {};
-  const paymentEnabled = cardTransferEnabled && (payment.enabled === true ||
-    (payment.enabled == null && Boolean(payment.card_number || payment.sheba)));
-  $("paymentCard").hidden = !paymentEnabled || !(payment.card_number || payment.sheba);
+
+  $("paymentCard").hidden = !paymentEnabled || !hasBankDetails;
   $("transferBox").hidden = deposit <= 0;
   $("uploaderWrap").hidden = !receiptEnabled;
-  $("uploadArea").hidden = !receiptEnabled;
+  $("uploadArea").hidden = !receiptEnabled || Boolean(state.receiptData);
   $("paymentInstructions").hidden = !paymentEnabled || !payment.instructions;
   $("paymentInstructions").textContent = paymentEnabled ? (payment.instructions || "") : "";
-  if (paymentEnabled && (payment.card_number || payment.sheba)) {
+
+  if (paymentEnabled && hasBankDetails) {
     $("bankName").textContent = payment.bank_name || payment.card_label || "اطلاعات واریز";
     const bankLogo = $("bankLogo");
     const bankLogoUrl = safeUrl(payment.bank_logo_url);
@@ -585,16 +693,30 @@ function renderPayment() {
       else bankLogo.removeAttribute("src");
     }
     $("accountNumberLabel").textContent = payment.card_number ? "شماره کارت" : "شماره شبا";
-    $("cardNumber").textContent = payment.card_number ? en(payment.card_number).replace(/\\D/g, "").replace(/(\\d{4})(?=\\d)/g, "$1 ") : payment.sheba;
+    $("cardNumber").textContent = payment.card_number
+      ? en(payment.card_number).replace(/\D/g, "").replace(/(\d{4})(?=\d)/g, "$1 ")
+      : payment.sheba;
     $("cardHolder").textContent = payment.card_holder || payment.account_holder || "—";
     $("copyCard").textContent = payment.card_number ? "کپی شماره کارت" : "کپی شماره شبا";
+  } else {
+    $("bankLogo").hidden = true;
+    $("cardNumber").textContent = "";
+    $("cardHolder").textContent = "—";
   }
-  $("rialAmount").textContent = deposit > 0 ? money(deposit * 10).replace(" تومان","") : "—";
+
+  $("rialAmount").textContent = deposit > 0
+    ? money(deposit * 10).replace(" تومان", "")
+    : "—";
+
   const uploadCopy = $("uploadArea")?.querySelector(".upload-copy");
-  if (uploadCopy) uploadCopy.innerHTML = `<strong>تصویر رسید پرداخت ${receiptRequired ? '<em>*</em>' : '(اختیاری)'}</strong><small>JPG، PNG یا WebP؛ حداکثر ۵ مگابایت</small>`;
+  if (uploadCopy) {
+    uploadCopy.innerHTML =
+      `<strong>تصویر رسید پرداخت ${receiptRequired ? '<em>*</em>' : '(اختیاری)'}</strong><small>JPG، PNG یا WebP؛ حداکثر ۵ مگابایت</small>`;
+  }
   if (onlinePaymentEnabled) {
     $("paymentInstructions").hidden = false;
-    $("paymentInstructions").textContent = "پرداخت آنلاین برای این خدمت فعال شده؛ اتصال درگاه پرداخت باید در سمت مجموعه پیکربندی شود.";
+    $("paymentInstructions").textContent =
+      "پرداخت آنلاین برای این خدمت فعال شده؛ اتصال درگاه پرداخت باید در سمت مجموعه پیکربندی شود.";
   }
 }
 async function loadDates() {
@@ -851,7 +973,7 @@ async function deletePostBookingReceipt() {
   finally{button.disabled=false;}
 }
 async function submitTracking(event) {
-  event.preventDefault();const reference=en($("trackingCode").value.trim()).replace(/\\s/g,"").toUpperCase();
+  event.preventDefault();const reference=en($("trackingCode").value.trim()).replace(/\s/g,"").toUpperCase();
   try {
     const result=await api("/api/lookup",{method:"POST",body:JSON.stringify({reference,turnstile_token:state.turnstileToken})});
     const item=result.appointments?.[0];if(!item)throw new Error("booking_not_found");
@@ -1050,7 +1172,7 @@ async function init() {
     $("receiptPreview").hidden=false;$("uploadArea").hidden=true;$("receiptError").textContent="";
   });
   $("removeReceipt").addEventListener("click",()=>{if(state.receiptPreviewUrl)URL.revokeObjectURL(state.receiptPreviewUrl);state.receiptPreviewUrl=null;state.receipt=null;state.receiptData=null;$("receiptInput").value="";$("previewImage").removeAttribute("src");$("receiptPreview").hidden=true;$("uploadArea").hidden=false;});
-  $("copyCard").addEventListener("click",async()=>{try{const raw=en($("cardNumber").textContent);const value=$("accountNumberLabel").textContent.includes("کارت")?raw.replace(/\\D/g,""):raw.replace(/\\s/g,"");await navigator.clipboard.writeText(value);toast($("accountNumberLabel").textContent+" کپی شد.");}catch{toast("کپی در این مرورگر در دسترس نیست.");}});
+  $("copyCard").addEventListener("click",async()=>{try{const raw=en($("cardNumber").textContent);const value=$("accountNumberLabel").textContent.includes("کارت")?raw.replace(/\D/g,""):raw.replace(/\s/g,"");await navigator.clipboard.writeText(value);toast($("accountNumberLabel").textContent+" کپی شد.");}catch{toast("کپی در این مرورگر در دسترس نیست.");}});
   $("copyAmount").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(en($("rialAmount").textContent));toast("مبلغ کپی شد.");}catch{toast("کپی در این مرورگر در دسترس نیست.");}});
   try {
     state.config=await api("/api/config");

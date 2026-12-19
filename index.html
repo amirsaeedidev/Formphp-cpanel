@@ -5,16 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#85837f" id="pwaThemeColor">
   <meta name="description" content="رزرو آنلاین نوبت آرایشگاه">
-  <title>رزرو آنلاین</title>
+  <title>رزرو آنلاین آرایشگاه</title>
   <link rel="icon" id="faviconLink" href="./assets/favicon.svg">
   <link rel="manifest" id="pwaManifestLink" href="./manifest.json">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="رزرو نوبت">
+  <meta name="apple-mobile-web-app-title" id="appleMobileTitle" content="رزرو نوبت">
   <link rel="apple-touch-icon" id="pwaAppleIcon" href="./assets/favicon.svg">
-  <link rel="stylesheet" href="./assets/styles.css?v=20261212-polish1">
-  <link rel="stylesheet" href="./assets/location-section.css?v=20261212-polish1">
-  <link rel="stylesheet" href="./src/styles.css?v=20261212-polish1">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261220-pwa-services-fix">
+  <link rel="stylesheet" href="./assets/location-section.css?v=20261220-pwa-services-fix">
+  <link rel="stylesheet" href="./src/styles.css?v=20261220-pwa-services-fix">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie.min.js" defer></script>
 </head>
 <body>
@@ -165,15 +165,16 @@
       </div>
       <div id="galleryDots" class="gallery-dots" aria-label="انتخاب تصویر"></div>
     </section>
-<section id="pwaInstallSection" class="pwa-install-section glass-liquid" hidden aria-labelledby="pwaInstallTitle">
-<div class="pwa-install-icon-wrap"><img id="pwaInstallIcon" src="./assets/favicon.svg" alt="" width="58" height="58"></div>
-<div class="pwa-install-copy"><span class="pwa-install-kicker">تجربه سریع‌تر و مستقل</span><h2 id="pwaInstallTitle">نصب اپلیکیشن رزرو</h2><p id="pwaInstallDescription">فرم رزرو را به صفحه اصلی گوشی اضافه کنید تا مانند یک اپلیکیشن باز شود.</p></div>
-<button id="pwaInstallButton" class="pwa-install-button" type="button" hidden>نصب اپلیکیشن</button>
-<div id="pwaIosGuide" class="pwa-ios-guide" hidden><strong>افزودن به صفحه اصلی در آیفون</strong><ol><li><span class="pwa-step-icon">↑</span> در Safari روی دکمهٔ <b>اشتراک‌گذاری</b> بزنید.</li><li><span class="pwa-step-icon">＋</span> گزینهٔ <b>Add to Home Screen</b> یا «افزودن به صفحه اصلی» را انتخاب کنید.</li><li><span class="pwa-step-icon">✓</span> روی <b>Add</b> بزنید؛ آیکون فرم روی صفحه اصلی قرار می‌گیرد.</li></ol></div>
-<p id="pwaInstalledStatus" class="pwa-installed-status" hidden><span>✓</span> اپلیکیشن رزرو روی این دستگاه نصب شده است.</p><p id="pwaInstallHint" class="pwa-install-hint" hidden></p></section>
+<section id="pwaInstallSection" class="pwa-install-section" hidden aria-label="نصب اپلیکیشن">
+      <button id="pwaInstallButton" class="pwa-install-button" type="button">نصب اپلیکیشن</button>
+    </section>
   </main>
 
+  <footer class="site-footer">
+    <small>قدرت گرفته از <a href="https://datadate.ir" target="_blank" rel="noopener noreferrer">دیتادیت</a></small>
+  </footer>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="./src/main.js?v=20261212-polish1"></script>
+  <script type="module" src="./src/main.js?v=20261220-pwa-services-fix"></script>
 </body>
 </html>

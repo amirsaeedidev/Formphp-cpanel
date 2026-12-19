@@ -312,9 +312,9 @@ if ($action === 'manifest') {
     $theme = $themeColors[(string)($form['theme_id'] ?? 'cream_brown')] ?? '#85837f';
     reply([
         'id' => '../',
-        'name' => $name . ' | رزرو نوبت',
+        'name' => $name,
         'short_name' => mb_substr($name, 0, 24),
-        'description' => (string)($form['subtitle'] ?? 'رزرو آنلاین نوبت'),
+        'description' => (string)($form['subtitle'] ?? ('فرم رزرو آنلاین ' . $name)),
         'lang' => 'fa',
         'dir' => 'rtl',
         'start_url' => '../?source=pwa',

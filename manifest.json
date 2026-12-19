@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "رزرو آنلاین نوبت",
-  "short_name": "رزرو نوبت",
-  "description": "فرم رزرو آنلاین نوبت",
+  "name": "رزرو آنلاین آرایشگاه",
+  "short_name": "رزرو آرایشگاه",
+  "description": "فرم رزرو آنلاین آرایشگاه",
   "lang": "fa",
   "dir": "rtl",
   "start_url": "./?source=pwa",
