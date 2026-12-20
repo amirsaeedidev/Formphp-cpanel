@@ -713,6 +713,17 @@ function renderPayment() {
   $("transferBox").hidden = deposit <= 0;
   $("uploaderWrap").hidden = !receiptEnabled;
   $("uploadArea").hidden = !receiptEnabled || Boolean(state.receiptData);
+  // Realtime catalog refreshes must never discard or hide a locally selected receipt.
+  if (state.receiptData && state.receiptPreviewUrl) {
+    const preview = $("receiptPreview");
+    const image = $("previewImage");
+    if (preview && image) {
+      image.src = state.receiptPreviewUrl;
+      preview.hidden = false;
+      requestAnimationFrame(() => preview.classList.add("is-visible"));
+    }
+    $("uploadArea").hidden = true;
+  }
   $("paymentInstructions").hidden = !paymentEnabled || !payment.instructions;
   $("paymentInstructions").textContent = paymentEnabled ? (payment.instructions || "") : "";
 
@@ -962,6 +973,8 @@ async function submitBooking(event) {
     const reference=result.appointment?.reference||result.appointment?.reference_code||"";
     $("successState").hidden=false;playSuccessAnimation();$("successMessage").textContent=(result.requires_receipt_review?"رسید شما دریافت شد و پس از بررسی، وضعیت نوبت به‌روزرسانی می‌شود.":"نوبت شما با موفقیت رزرو شد.")+" کد پیگیری: "+reference;
     $("bookingCode").textContent=reference;
+    const appointmentDate = state.time ? state.time.slice(0,10) : state.date;
+    $("successAppointmentDate").textContent = appointmentDate ? "تاریخ نوبت: " + formatDate(appointmentDate) : "";
     state.receiptReference=reference;state.receiptPhone=phone;state.receiptStatus=result.receipt?.status||null;
     $("successReceiptUpload").hidden=state.service.receipt_upload_enabled!==true;
     $("deleteUploadedReceipt").hidden=!state.receiptStatus;
