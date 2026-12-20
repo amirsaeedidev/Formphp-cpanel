@@ -236,3 +236,220 @@
 .site-footer small{font-size:10px;line-height:1.8}
 .site-footer a{color:var(--clay);font-weight:850;text-decoration:none}
 .site-footer a:hover{text-decoration:underline}
+
+/* Receipt upload and bank details: theme-aware glass treatment */
+.bank-card {
+  overflow: visible;
+  margin-bottom: 32px;
+  border: 1.5px solid var(--brass);
+  animation: bank-card-theme-border 6s ease-in-out infinite;
+}
+@keyframes bank-card-theme-border {
+  0%, 100% {
+    border-color: var(--brass);
+    box-shadow: 0 14px 36px rgba(22,21,19,.17), 0 0 0 1px color-mix(in srgb, var(--brass) 34%, transparent);
+  }
+  50% {
+    border-color: var(--clay);
+    box-shadow: 0 14px 38px rgba(22,21,19,.17), 0 0 0 2px color-mix(in srgb, var(--clay) 30%, transparent);
+  }
+  75% {
+    border-color: var(--pine);
+  }
+}
+.bank-logo {
+  width: 58px !important;
+  height: 58px !important;
+  max-width: 58px;
+  max-height: 58px;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  object-fit: contain;
+}
+.bank-card #copyCard {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: -23px;
+  width: min(76%, 232px);
+  min-height: 46px;
+  padding: 10px 16px;
+  transform: translateX(-50%);
+  border: 1px solid rgba(255,255,255,.78);
+  border-radius: 999px;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--smoke) 76%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  backdrop-filter: blur(20px) saturate(165%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.88), 0 9px 24px rgba(22,21,19,.15);
+  transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
+}
+.bank-card #copyCard:hover {
+  transform: translate(-50%, -2px);
+  background: color-mix(in srgb, var(--smoke) 88%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 12px 28px rgba(22,21,19,.18);
+}
+.bank-card #copyCard:active { transform: translate(-50%, 0) scale(.98); }
+.card-number-roll {
+  display: inline-block;
+  height: 1.12em;
+  overflow: hidden;
+  vertical-align: middle;
+  line-height: 1.12em;
+}
+.card-number-roll-track {
+  display: flex;
+  flex-direction: column;
+  transform: translateY(0);
+  transition: transform .68s cubic-bezier(.2,.8,.2,1);
+  will-change: transform;
+}
+.card-number-roll-track > span {
+  display: block;
+  height: 1.12em;
+  line-height: 1.12em;
+}
+
+.upload-area {
+  min-height: 126px;
+  padding: 22px 20px;
+  border: 1px dashed color-mix(in srgb, var(--brass) 58%, var(--line));
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--smoke) 72%, white);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.72), 0 8px 22px rgba(35,43,58,.045);
+  transition: border-color .2s ease, background .2s ease, transform .2s ease, box-shadow .2s ease;
+}
+.upload-area:hover, .upload-area:focus-visible {
+  border-color: var(--brass);
+  background: color-mix(in srgb, var(--smoke) 88%, white);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.82), 0 12px 26px rgba(35,43,58,.07);
+  transform: translateY(-1px);
+}
+.upload-copy { gap: 2px; }
+.upload-copy strong { font-size: 14px; }
+.upload-copy small { line-height: 1.8; }
+.upload-icon {
+  width: 58px;
+  height: 58px;
+  border: 1px solid color-mix(in srgb, var(--brass) 38%, transparent);
+  border-radius: 19px;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--brass) 23%, var(--smoke));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.76), 0 8px 18px rgba(35,43,58,.07);
+}
+.upload-icon img { display: block; width: 34px; height: 34px; object-fit: contain; }
+
+#receiptPreview[hidden] { display: none !important; }
+.receipt-preview {
+  min-height: 88px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--brass) 25%, var(--line));
+  border-radius: 17px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  direction: rtl;
+  background: color-mix(in srgb, var(--smoke) 76%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.72), 0 7px 18px rgba(35,43,58,.045);
+}
+.receipt-preview-main {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.receipt-preview #previewImage {
+  flex: 0 0 64px;
+  width: 64px;
+  height: 64px;
+  opacity: 0;
+  transform: translateX(9px) scale(.94);
+  transition: opacity .42s ease, transform .48s cubic-bezier(.2,.8,.2,1);
+}
+.receipt-preview.is-visible #previewImage {
+  opacity: 1;
+  transform: translateX(0) scale(1);
+}
+.receipt-preview-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: right;
+}
+.receipt-preview-copy strong { color: var(--pine); font-size: 12px; font-weight: 900; }
+.receipt-preview-copy small {
+  max-width: 100%;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.6;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.receipt-delete-button {
+  flex: 0 0 auto;
+  min-width: 132px;
+  min-height: 48px;
+  padding: 9px 13px;
+  border: 1px solid rgba(199,55,77,.28);
+  border-radius: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #b4233b;
+  background: linear-gradient(145deg, rgba(255,248,249,.88), rgba(255,221,227,.58));
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 7px 18px rgba(180,35,59,.09);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+}
+.receipt-delete-button img {
+  display: block;
+  width: 21px !important;
+  height: 21px !important;
+  object-fit: contain;
+  filter: invert(20%) sepia(75%) saturate(2690%) hue-rotate(326deg) brightness(88%) contrast(94%);
+}
+.receipt-delete-button:hover {
+  transform: translateY(-1px);
+  background: linear-gradient(145deg, rgba(255,250,251,.96), rgba(255,211,220,.72));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 10px 22px rgba(180,35,59,.14);
+}
+.receipt-delete-button:active { transform: scale(.98); }
+
+.location-sheet-close {
+  display: grid;
+  place-items: center;
+}
+.location-sheet-close img {
+  display: block;
+  width: 21px;
+  height: 21px;
+  object-fit: contain;
+}
+@media (max-width: 420px) {
+  .receipt-preview { gap: 8px; padding: 9px; }
+  .receipt-preview-main { gap: 8px; }
+  .receipt-preview #previewImage { flex-basis: 56px; width: 56px; height: 56px; }
+  .receipt-delete-button { min-width: 112px; min-height: 45px; padding-inline: 9px; gap: 6px; font-size: 11px; }
+  .receipt-delete-button img { width: 19px !important; height: 19px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bank-card { animation: none !important; }
+  .card-number-roll-track { transition: none !important; }
+  .upload-area, .receipt-preview #previewImage, .receipt-delete-button, .bank-card #copyCard { transition: none !important; }
+}
