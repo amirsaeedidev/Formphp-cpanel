@@ -332,6 +332,9 @@ function renderBrand(business = {}) {
   updatePwaIdentity(business);
   const name = business.name || "آرایشگاه";
   $("brandName").textContent = name;
+  const tagline = String(business.slogan || business.tagline || business.form?.brand_subtitle || business.form?.slogan || "").trim();
+  const brandSubtitle = $("brandSubtitle");
+  if (brandSubtitle) { brandSubtitle.textContent = tagline; brandSubtitle.hidden = !tagline; brandSubtitle.classList.toggle("brand-subtitle", Boolean(tagline)); }
   $("pageTitle").textContent = business.form?.title || "نوبت خود را ثبت کنید";
   $("pageSubtitle").textContent = business.form?.subtitle || "خدمت، روز و ساعت مناسب خود را انتخاب کنید.";
 
@@ -367,6 +370,11 @@ function renderBrand(business = {}) {
       instagramElement.title = "لینک اینستاگرام ثبت نشده است";
     }
   }
+
+  const phoneRaw = String(business.phone || business.mobile || business.contact_phone || business.phone_number || business.business_phone || "").trim();
+  const phoneHref = phoneRaw.replace(/[^+\d]/g, "");
+  const callButton = $("floatingCallButton");
+  if (callButton) { callButton.hidden = !phoneHref || phoneHref.replace(/\D/g, "").length < 7; callButton.href = callButton.hidden ? "#" : `tel:${phoneHref}`; callButton.setAttribute("aria-label", callButton.hidden ? "شماره تماس ثبت نشده" : `تماس با ${name}`); }
 
   // Reset the previous gallery before applying the latest Realtime catalog.
   if (galleryTimer) window.clearInterval(galleryTimer);
