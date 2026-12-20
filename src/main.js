@@ -745,7 +745,7 @@ function renderPayment() {
   const uploadCopy = $("uploadArea")?.querySelector(".upload-copy");
   if (uploadCopy) {
     uploadCopy.innerHTML =
-      `<strong>تصویر رسید پرداخت ${receiptRequired ? '<em>*</em>' : '(اختیاری)'}</strong><small>JPG، PNG یا WebP؛ حداکثر ۵ مگابایت</small>`;
+      `<strong>تصویر رسید پرداخت ${receiptRequired ? '<em>*</em>' : '(اختیاری)'}</strong><small>برای انتخاب تصویر رسید، این قسمت را لمس کنید</small><small>JPG، PNG یا WebP؛ حداکثر ۵ مگابایت</small>`;
   }
   if (onlinePaymentEnabled) {
     $("paymentInstructions").hidden = false;
