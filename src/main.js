@@ -413,12 +413,12 @@ function renderBrand(business = {}) {
     ? locationData.navigation_services : {};
   const labels = { google_maps: "Google Maps", waze: "Waze", snapp: "اسنپ", tapsi: "تپسی", balad: "بلد", neshan: "نشان" };
   const icons = {
-    google_maps: "./assets/icons/nav/google.svg",
-    waze: "./assets/icons/nav/waze.svg",
-    snapp: "./assets/icons/nav/snapp.svg",
-    tapsi: "./assets/icons/nav/tapsi.svg",
-    balad: "./assets/icons/nav/balad.svg",
-    neshan: "./assets/icons/nav/neshan.svg"
+    google_maps: "./assets/icons/nav/google.png",
+    waze: "./assets/icons/nav/waze.png",
+    snapp: "./assets/icons/nav/snapp.png",
+    tapsi: "./assets/icons/nav/tapsi.jpeg",
+    balad: "./assets/icons/nav/balad.png",
+    neshan: "./assets/icons/nav/neshan.png"
   };
   const destination = hasCoordinates ? `${latitude},${longitude}` : String(locationData.address || "").trim();
   const encodedDestination = encodeURIComponent(destination);
