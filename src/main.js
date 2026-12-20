@@ -374,7 +374,7 @@ function renderBrand(business = {}) {
   const phoneRaw = String(business.phone || business.mobile || business.contact_phone || business.phone_number || business.business_phone || "").trim();
   const phoneHref = phoneRaw.replace(/[^+\d]/g, "");
   const callButton = $("floatingCallButton");
-  if (callButton) { callButton.hidden = !phoneHref || phoneHref.replace(/\D/g, "").length < 7; callButton.href = callButton.hidden ? "#" : `tel:${phoneHref}`; callButton.setAttribute("aria-label", callButton.hidden ? "شماره تماس ثبت نشده" : `تماس با ${name}`); }
+  if (callButton) { callButton.hidden = business.call_button_enabled === false || !phoneHref || phoneHref.replace(/\D/g, "").length < 7; callButton.href = callButton.hidden ? "#" : `tel:${phoneHref}`; callButton.setAttribute("aria-label", callButton.hidden ? "تماس در دسترس نیست" : `تماس با ${name}`); }
 
   // Reset the previous gallery before applying the latest Realtime catalog.
   if (galleryTimer) window.clearInterval(galleryTimer);
