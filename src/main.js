@@ -19,7 +19,10 @@ function clearReceipt() {
   const input = $("receiptInput");
   if (input) input.value = "";
   const preview = $("receiptPreview");
-  if (preview) preview.hidden = true;
+  if (preview) {
+    preview.classList.remove("is-visible");
+    preview.hidden = true;
+  }
   const image = $("previewImage");
   if (image) image.removeAttribute("src");
   const uploadArea = $("uploadArea");
@@ -30,6 +33,37 @@ function clearReceipt() {
 const money = (value) => new Intl.NumberFormat("fa-IR").format(Number(value || 0)) + " تومان";
 const fa = (value) => String(value).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
 const en = (value) => String(value).replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+function renderAnimatedCardNumber(value) {
+  const output = $("cardNumber");
+  if (!output) return;
+  const formatted = String(value ?? "");
+  output.replaceChildren();
+  output.dataset.rawValue = formatted;
+  output.setAttribute("aria-label", formatted);
+  Array.from(formatted).forEach((character, index) => {
+    if (!/^[0-9]$/.test(character)) {
+      output.append(document.createTextNode(character));
+      return;
+    }
+    const digit = Number(character);
+    const wrapper = document.createElement("span");
+    wrapper.className = "card-number-roll";
+    wrapper.setAttribute("aria-hidden", "true");
+    const track = document.createElement("span");
+    track.className = "card-number-roll-track";
+    for (let value = 0; value <= digit; value += 1) {
+      const cell = document.createElement("span");
+      cell.textContent = String(value);
+      track.append(cell);
+    }
+    wrapper.append(track);
+    output.append(wrapper);
+    requestAnimationFrame(() => {
+      track.style.transitionDelay = `${Math.min(index * 18, 320)}ms`;
+      track.style.transform = `translateY(-${digit * 1.12}em)`;
+    });
+  });
+}
 const toast = (message) => {
   const el = $("toast"); if (!el) return;
   el.textContent = message; el.classList.add("is-visible");
@@ -693,14 +727,14 @@ function renderPayment() {
       else bankLogo.removeAttribute("src");
     }
     $("accountNumberLabel").textContent = payment.card_number ? "شماره کارت" : "شماره شبا";
-    $("cardNumber").textContent = payment.card_number
+    renderAnimatedCardNumber(payment.card_number
       ? en(payment.card_number).replace(/\D/g, "").replace(/(\d{4})(?=\d)/g, "$1 ")
-      : payment.sheba;
+      : payment.sheba);
     $("cardHolder").textContent = payment.card_holder || payment.account_holder || "—";
     $("copyCard").textContent = payment.card_number ? "کپی شماره کارت" : "کپی شماره شبا";
   } else {
     $("bankLogo").hidden = true;
-    $("cardNumber").textContent = "";
+    renderAnimatedCardNumber("");
     $("cardHolder").textContent = "—";
   }
 
@@ -1164,15 +1198,48 @@ async function init() {
     try { await navigator.clipboard.writeText(code); toast("کد پیگیری کپی شد."); }
     catch { toast("کپی کد در این مرورگر در دسترس نیست."); }
   });
-  $("receiptInput").addEventListener("change",async(event)=>{
-    const file=event.target.files?.[0];if(!file)return;
-    if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){$("receiptError").textContent="فقط تصویر JPG، PNG یا WebP تا ۵ مگابایت مجاز است.";event.target.value="";return;}
-    if(state.receiptPreviewUrl)URL.revokeObjectURL(state.receiptPreviewUrl);state.receipt=file;state.receiptData=await fileToBase64(file);state.receiptPreviewUrl=URL.createObjectURL(file);
-    $("previewImage").src=state.receiptPreviewUrl;$("fileName").textContent=file.name;$("fileMeta").textContent=fa(Math.ceil(file.size/1024))+" کیلوبایت";
-    $("receiptPreview").hidden=false;$("uploadArea").hidden=true;$("receiptError").textContent="";
+  $("receiptInput").addEventListener("change", async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      $("receiptError").textContent = "فقط تصویر JPG، PNG یا WebP تا ۵ مگابایت مجاز است.";
+      event.target.value = "";
+      return;
+    }
+    try {
+      const encoded = await fileToBase64(file);
+      if (state.receiptPreviewUrl) URL.revokeObjectURL(state.receiptPreviewUrl);
+      state.receipt = file;
+      state.receiptData = encoded;
+      state.receiptPreviewUrl = URL.createObjectURL(file);
+      $("previewImage").src = state.receiptPreviewUrl;
+      $("fileName").textContent = file.name;
+      $("fileMeta").textContent = fa(Math.ceil(file.size / 1024)) + " کیلوبایت";
+      const preview = $("receiptPreview");
+      preview.classList.remove("is-visible");
+      preview.hidden = false;
+      $("uploadArea").hidden = true;
+      $("receiptError").textContent = "";
+      requestAnimationFrame(() => preview.classList.add("is-visible"));
+    } catch (error) {
+      console.warn("[Receipt] Could not read selected image", error);
+      $("receiptError").textContent = "خواندن تصویر رسید انجام نشد؛ دوباره تصویر را انتخاب کنید.";
+      event.target.value = "";
+    }
   });
-  $("removeReceipt").addEventListener("click",()=>{if(state.receiptPreviewUrl)URL.revokeObjectURL(state.receiptPreviewUrl);state.receiptPreviewUrl=null;state.receipt=null;state.receiptData=null;$("receiptInput").value="";$("previewImage").removeAttribute("src");$("receiptPreview").hidden=true;$("uploadArea").hidden=false;});
-  $("copyCard").addEventListener("click",async()=>{try{const raw=en($("cardNumber").textContent);const value=$("accountNumberLabel").textContent.includes("کارت")?raw.replace(/\D/g,""):raw.replace(/\s/g,"");await navigator.clipboard.writeText(value);toast($("accountNumberLabel").textContent+" کپی شد.");}catch{toast("کپی در این مرورگر در دسترس نیست.");}});
+  $("removeReceipt").addEventListener("click", clearReceipt);
+  $("copyCard").addEventListener("click", async () => {
+    try {
+      const raw = en($("cardNumber").dataset.rawValue || "");
+      const value = $("accountNumberLabel").textContent.includes("کارت")
+        ? raw.replace(/\D/g, "")
+        : raw.replace(/\s/g, "");
+      await navigator.clipboard.writeText(value);
+      toast($("accountNumberLabel").textContent + " کپی شد.");
+    } catch {
+      toast("کپی در این مرورگر در دسترس نیست.");
+    }
+  });
   $("copyAmount").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(en($("rialAmount").textContent));toast("مبلغ کپی شد.");}catch{toast("کپی در این مرورگر در دسترس نیست.");}});
   try {
     state.config=await api("/api/config");
