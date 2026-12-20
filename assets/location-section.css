@@ -21,4 +21,4 @@
 
 /* Liquid-glass location icon tile overlay on the location photo. */
 .location-pin.glass-liquid{border:1px solid rgba(255,255,255,.52);background:rgba(255,255,255,.17);box-shadow:0 8px 26px rgba(8,24,28,.16),inset 0 1px 0 rgba(255,255,255,.32);backdrop-filter:blur(20px) saturate(155%);-webkit-backdrop-filter:blur(20px) saturate(155%)}
-.location-pin img{display:block;width:25px;height:25px;object-fit:contain;filter:brightness(0) invert(1);opacity:.96}
+.location-pin img{display:block;width:21px;height:21px;object-fit:contain;filter:brightness(0) invert(1);opacity:.96}
