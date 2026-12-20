@@ -12,9 +12,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" id="appleMobileTitle" content="رزرو نوبت">
   <link rel="apple-touch-icon" id="pwaAppleIcon" href="./assets/favicon.svg">
-  <link rel="stylesheet" href="./assets/styles.css?v=20261220-pwa-services-fix">
-  <link rel="stylesheet" href="./assets/location-section.css?v=20261220-pwa-services-fix">
-  <link rel="stylesheet" href="./src/styles.css?v=20261220-pwa-services-fix">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261220-receipt-glass-refresh">
+  <link rel="stylesheet" href="./assets/location-section.css?v=20261220-receipt-glass-refresh">
+  <link rel="stylesheet" href="./src/styles.css?v=20261220-receipt-glass-refresh">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie.min.js" defer></script>
 </head>
 <body>
@@ -99,8 +99,14 @@
         <p id="paymentInstructions" class="payment-notice" hidden></p>
         <div id="uploaderWrap" class="uploader-wrap" hidden>
           <input id="receiptInput" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp">
-          <label id="uploadArea" class="upload-area" for="receiptInput"><span class="upload-copy"><strong>تصویر رسید پرداخت <em>*</em></strong><small>JPG، PNG یا WebP؛ حداکثر ۵ مگابایت</small></span><span class="upload-icon">↑</span></label>
-          <div id="receiptPreview" class="receipt-preview" hidden><img id="previewImage" alt="پیش‌نمایش رسید"><div><strong id="fileName"></strong><small id="fileMeta"></small><button id="removeReceipt" type="button">حذف تصویر</button></div></div>
+          <label id="uploadArea" class="upload-area" for="receiptInput"><span class="upload-copy"><strong>تصویر رسید پرداخت <em>*</em></strong><small>برای انتخاب تصویر رسید، این قسمت را لمس کنید</small><small>JPG، PNG یا WebP؛ حداکثر ۵ مگابایت</small></span><span class="upload-icon" aria-hidden="true"><img src="./assets/cloud-upload-stroke-rounded.svg" alt=""></span></label>
+          <div id="receiptPreview" class="receipt-preview" hidden>
+            <div class="receipt-preview-main">
+              <img id="previewImage" class="receipt-preview-image" alt="پیش‌نمایش رسید پرداخت">
+              <div class="receipt-preview-copy"><strong>رسید آپلود شد</strong><small id="fileName"></small><small id="fileMeta"></small></div>
+            </div>
+            <button id="removeReceipt" class="receipt-delete-button" type="button"><img src="./assets/delete-02-stroke-rounded.svg" alt="" aria-hidden="true"><span>حذف رسید</span></button>
+          </div>
           <p class="field-error" id="receiptError"></p>
         </div>
       </section>
@@ -133,7 +139,7 @@
         <div class="location-sheet-grabber" aria-hidden="true"></div>
         <header class="location-sheet-header">
           <div><span class="location-sheet-kicker">مسیریابی</span><h2 id="locationSheetTitle">موقعیت مجموعه</h2></div>
-          <button id="locationClose" class="location-sheet-close" type="button" aria-label="بستن پنجره موقعیت">×</button>
+          <button id="locationClose" class="location-sheet-close" type="button" aria-label="بستن پنجره موقعیت"><img src="./assets/multiplication-sign-stroke-rounded.svg" alt="" aria-hidden="true"></button>
         </header>
         <div id="locationSheetImageWrap" class="location-sheet-image-wrap" hidden>
           <img id="locationSheetImage" alt="تصویر موقعیت مجموعه" loading="lazy">
@@ -175,6 +181,6 @@
   </footer>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="./src/main.js?v=20261220-pwa-services-fix"></script>
+  <script type="module" src="./src/main.js?v=20261220-receipt-glass-refresh"></script>
 </body>
 </html>
