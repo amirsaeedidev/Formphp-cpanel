@@ -467,3 +467,16 @@
 #copyBookingCode{display:block;margin:16px auto 0!important}
 .success-appointment-date{margin:18px 0 4px;color:var(--clay);font-size:14px;font-weight:900}
 .success-appointment-date:empty{display:none}
+
+
+/* Header salon tagline, slightly muted Instagram icon, and animated transparent call shortcut. */
+.brand-copy{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.brand-subtitle{display:block;max-width:min(58vw,280px);overflow:hidden;color:color-mix(in srgb,var(--ink) 48%,transparent)!important;font-size:10px!important;font-weight:500;line-height:1.55;text-overflow:ellipsis;white-space:nowrap}
+.social-button img{width:24px!important;height:24px!important}
+.floating-call-button{position:fixed;z-index:30;left:16px;bottom:calc(22px + env(safe-area-inset-bottom));width:58px;height:58px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.62);border-radius:50%;color:var(--pine);background:rgba(255,255,255,.22);-webkit-backdrop-filter:blur(24px) saturate(175%);backdrop-filter:blur(24px) saturate(175%);box-shadow:0 12px 30px rgba(35,43,58,.14),inset 0 1px 0 rgba(255,255,255,.7);text-decoration:none;transform-origin:50% 70%;animation:call-jelly-in .9s cubic-bezier(.2,.8,.2,1) both}
+.floating-call-button[hidden]{display:none!important}
+.floating-call-button img{width:28px;height:28px;object-fit:contain;filter:brightness(0) saturate(100%) invert(27%) sepia(13%) saturate(1084%) hue-rotate(95deg) brightness(91%) contrast(88%)}
+.floating-call-button:active{transform:scale(.94)}
+@keyframes call-jelly-in{0%{opacity:0;transform:translateY(38px) scale(.45)}35%{opacity:1;transform:translateY(-8px) scale(1.16,.82)}52%{transform:translateY(3px) scale(.86,1.12)}68%{transform:translateY(-2px) scale(1.06,.94)}82%{transform:translateY(1px) scale(.97,1.03)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:560px){.floating-call-button{left:12px;bottom:calc(18px + env(safe-area-inset-bottom));width:54px;height:54px}.floating-call-button img{width:26px;height:26px}}
+@media(prefers-reduced-motion:reduce){.floating-call-button{animation:none!important}}
