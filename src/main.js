@@ -1062,7 +1062,7 @@ async function refreshCatalog() {
       const updated = (catalog.services || []).find((item) => String(item.id) === selectedId);
       if (updated) {
         state.service = updated;
-        if (Number(updated.deposit_toman || 0) <= 0) clearReceipt(true);
+        if (updated.receipt_upload_enabled !== true && updated.receipt_upload_enabled !== 1 && updated.receipt_upload_enabled !== "true") clearReceipt(true);
         renderPayment();
       } else {
         state.service = null;
