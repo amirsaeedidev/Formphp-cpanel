@@ -469,23 +469,42 @@
 .success-appointment-date:empty{display:none}
 
 
-/* Header salon tagline, slightly muted Instagram icon, and animated transparent call shortcut. */
+/* Brand header and floating call shortcut. */
 .brand-copy{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
 .brand-subtitle{display:block;max-width:min(58vw,280px);overflow:hidden;color:color-mix(in srgb,var(--ink) 48%,transparent)!important;font-size:10px!important;font-weight:500;line-height:1.55;text-overflow:ellipsis;white-space:nowrap}
 .social-button img{width:24px!important;height:24px!important}
-.floating-call-button{position:fixed;z-index:30;left:16px;bottom:calc(22px + env(safe-area-inset-bottom));width:58px;height:58px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.62);border-radius:50%;color:var(--pine);background:rgba(255,255,255,.22);-webkit-backdrop-filter:blur(24px) saturate(175%);backdrop-filter:blur(24px) saturate(175%);box-shadow:0 12px 30px rgba(35,43,58,.14),inset 0 1px 0 rgba(255,255,255,.7);text-decoration:none;transform-origin:50% 70%;animation:call-jelly-in .9s cubic-bezier(.2,.8,.2,1) both}
-.floating-call-button[hidden]{display:none!important}
-.floating-call-button img{width:28px;height:28px;object-fit:contain;filter:brightness(0) saturate(100%) invert(27%) sepia(13%) saturate(1084%) hue-rotate(95deg) brightness(91%) contrast(88%)}
+
+/* Lightweight Liquid Glass button with a restrained prismatic edge. */
+.floating-call-button{
+  position:fixed;z-index:1000;left:18px;right:auto;
+  bottom:calc(22px + env(safe-area-inset-bottom));
+  width:58px;height:58px;display:grid;place-items:center;
+  isolation:isolate;overflow:visible;
+  border:1px solid rgba(255,255,255,.48);border-radius:21px;
+  color:var(--ink,#30251d);background:rgba(255,255,255,.27);
+  -webkit-backdrop-filter:blur(24px) saturate(185%);
+  backdrop-filter:blur(24px) saturate(185%);
+  box-shadow:0 10px 26px rgba(30,20,12,.13),inset 0 1px 0 rgba(255,255,255,.64);
+  text-decoration:none;transform-origin:50% 70%;
+  animation:call-button-jelly 3.8s ease-in-out infinite;
+  transition:background .22s ease,box-shadow .22s ease,transform .18s ease;
+}
+.floating-call-button::before{
+  content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;
+  background:conic-gradient(from 25deg,rgba(255,255,255,.7),rgba(115,224,255,.62),rgba(195,132,255,.58),rgba(255,170,213,.62),rgba(255,224,142,.6),rgba(130,255,211,.55),rgba(255,255,255,.7));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+  opacity:.72;pointer-events:none;filter:drop-shadow(0 0 3px rgba(170,210,255,.2));
+}
+.floating-call-button::after{
+  content:"";position:absolute;inset:-5px;border-radius:25px;z-index:-1;
+  background:conic-gradient(from 0deg,rgba(100,220,255,.16),rgba(190,130,255,.2),rgba(255,155,205,.16),rgba(255,225,130,.14),rgba(100,220,255,.16));
+  filter:blur(9px);opacity:.58;pointer-events:none;
+}
+.floating-call-button img{display:block;width:28px;height:28px;object-fit:contain;filter:brightness(0) saturate(100%) invert(27%) sepia(13%) saturate(1084%) hue-rotate(95deg) brightness(91%) contrast(88%);position:relative;z-index:1}
+.floating-call-button:hover{background:rgba(255,255,255,.34);box-shadow:0 12px 30px rgba(30,20,12,.16),inset 0 1px 0 rgba(255,255,255,.78)}
 .floating-call-button:active{transform:scale(.94)}
-@keyframes call-jelly-in{0%{opacity:0;transform:translateY(38px) scale(.45)}35%{opacity:1;transform:translateY(-8px) scale(1.16,.82)}52%{transform:translateY(3px) scale(.86,1.12)}68%{transform:translateY(-2px) scale(1.06,.94)}82%{transform:translateY(1px) scale(.97,1.03)}100%{opacity:1;transform:translateY(0) scale(1)}}
+.floating-call-button[hidden]{display:none!important}
+@keyframes call-button-jelly{0%,84%,100%{transform:scale(1)}88%{transform:scale(1.07,.95)}92%{transform:scale(.97,1.05)}96%{transform:scale(1.02,.99)}}
 @media(max-width:560px){.floating-call-button{left:12px;bottom:calc(18px + env(safe-area-inset-bottom));width:54px;height:54px}.floating-call-button img{width:26px;height:26px}}
-@media(prefers-reduced-motion:reduce){.floating-call-button{animation:none!important}}
-
-
-/* Floating salon call action: visible when a valid business phone is loaded. */
-.floating-call-button{position:fixed!important;z-index:1000!important;left:18px!important;right:auto!important;bottom:calc(22px + env(safe-area-inset-bottom))!important;width:58px!important;height:58px!important;display:grid!important;place-items:center!important;border:1px solid rgba(255,255,255,.72)!important;border-radius:20px!important;background:rgba(255,255,255,.46)!important;color:var(--ink,#30251d)!important;box-shadow:0 12px 30px rgba(30,20,12,.18),inset 0 1px 0 rgba(255,255,255,.9)!important;-webkit-backdrop-filter:blur(22px) saturate(160%)!important;backdrop-filter:blur(22px) saturate(160%)!important;animation:call-button-jelly 3.2s ease-in-out infinite;}
-.floating-call-button img{display:block!important;width:28px!important;height:28px!important;object-fit:contain!important;}
-.floating-call-button[hidden]{display:none!important;}
-.floating-call-button:active{transform:scale(.92)!important;}
-@keyframes call-button-jelly{0%,84%,100%{transform:scale(1)}88%{transform:scale(1.08,.94)}92%{transform:scale(.96,1.06)}96%{transform:scale(1.02,.99)}}
-@media(prefers-reduced-motion:reduce){.floating-call-button{animation:none!important;}}
+@media(prefers-reduced-motion:reduce){.floating-call-button{animation:none;transition:none}}
