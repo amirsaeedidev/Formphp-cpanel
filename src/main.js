@@ -381,7 +381,7 @@ function renderBrand(business = {}) {
     const index = faDigits.indexOf(digit);
     return String(index >= 0 ? index : arDigits.indexOf(digit));
   });
-  const phoneHref = phoneAscii.replace(/[^+\\d]/g, "");
+  const phoneHref = phoneAscii.replace(/[^+\d]/g, "");
   const callButton = $("floatingCallButton");
   if (callButton) { callButton.hidden = business.call_button_enabled === false || !phoneHref || phoneHref.replace(/\D/g, "").length < 7; callButton.href = callButton.hidden ? "#" : `tel:${phoneHref}`; callButton.setAttribute("aria-label", callButton.hidden ? "تماس در دسترس نیست" : `تماس با ${name}`); }
 
