@@ -480,3 +480,12 @@
 @keyframes call-jelly-in{0%{opacity:0;transform:translateY(38px) scale(.45)}35%{opacity:1;transform:translateY(-8px) scale(1.16,.82)}52%{transform:translateY(3px) scale(.86,1.12)}68%{transform:translateY(-2px) scale(1.06,.94)}82%{transform:translateY(1px) scale(.97,1.03)}100%{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:560px){.floating-call-button{left:12px;bottom:calc(18px + env(safe-area-inset-bottom));width:54px;height:54px}.floating-call-button img{width:26px;height:26px}}
 @media(prefers-reduced-motion:reduce){.floating-call-button{animation:none!important}}
+
+
+/* Floating salon call action: visible when a valid business phone is loaded. */
+.floating-call-button{position:fixed!important;z-index:1000!important;left:18px!important;right:auto!important;bottom:calc(22px + env(safe-area-inset-bottom))!important;width:58px!important;height:58px!important;display:grid!important;place-items:center!important;border:1px solid rgba(255,255,255,.72)!important;border-radius:20px!important;background:rgba(255,255,255,.46)!important;color:var(--ink,#30251d)!important;box-shadow:0 12px 30px rgba(30,20,12,.18),inset 0 1px 0 rgba(255,255,255,.9)!important;-webkit-backdrop-filter:blur(22px) saturate(160%)!important;backdrop-filter:blur(22px) saturate(160%)!important;animation:call-button-jelly 3.2s ease-in-out infinite;}
+.floating-call-button img{display:block!important;width:28px!important;height:28px!important;object-fit:contain!important;}
+.floating-call-button[hidden]{display:none!important;}
+.floating-call-button:active{transform:scale(.92)!important;}
+@keyframes call-button-jelly{0%,84%,100%{transform:scale(1)}88%{transform:scale(1.08,.94)}92%{transform:scale(.96,1.06)}96%{transform:scale(1.02,.99)}}
+@media(prefers-reduced-motion:reduce){.floating-call-button{animation:none!important;}}
