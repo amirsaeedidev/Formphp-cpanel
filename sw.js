@@ -1,5 +1,5 @@
 /* Cache only static app-shell assets. API responses, bookings and receipts are network-only. */
-const CACHE_VERSION="formphp-static-v4-20261225-call-button-visible-fix";
+const CACHE_VERSION="formphp-static-v5-20261225-prismatic-call-glass";
 const SHELL=["./","./index.html","./manifest.json","./assets/styles.css","./assets/location-section.css","./src/styles.css","./src/main.js","./assets/fonts/IRANYekanXVF.woff2","./assets/fonts/Vazirmatn-Regular.woff2","./assets/fonts/Vazirmatn-Medium.woff2","./assets/fonts/Vazirmatn-SemiBold.woff2","./assets/fonts/Vazirmatn-Bold.woff2","./assets/favicon.svg","./assets/icons/calendar.webp"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE_VERSION).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("formphp-static-")&&k!==CACHE_VERSION).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
