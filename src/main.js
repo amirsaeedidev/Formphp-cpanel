@@ -106,6 +106,8 @@ const previewCatalog = {
   max_advance_days: 9,
   business: {
     name: "استودیو دیتادیت",
+    phone: "09120000000",
+    call_button_enabled: true,
     instagram_url: "https://instagram.com/",
     timezone: "Asia/Tehran",
     form: {
