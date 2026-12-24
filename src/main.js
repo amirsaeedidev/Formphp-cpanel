@@ -371,8 +371,15 @@ function renderBrand(business = {}) {
     }
   }
 
+  // Normalize Persian/Arabic digits before building the tel: URL; these may be pasted into salon settings.
   const phoneRaw = String(business.phone || business.mobile || business.contact_phone || business.phone_number || business.business_phone || "").trim();
-  const phoneHref = phoneRaw.replace(/[^+\d]/g, "");
+  const phoneAscii = phoneRaw.replace(/[۰-۹٠-٩]/g, (digit) => {
+    const faDigits = "۰۱۲۳۴۵۶۷۸۹";
+    const arDigits = "٠١٢٣٤٥٦٧٨٩";
+    const index = faDigits.indexOf(digit);
+    return String(index >= 0 ? index : arDigits.indexOf(digit));
+  });
+  const phoneHref = phoneAscii.replace(/[^+\\d]/g, "");
   const callButton = $("floatingCallButton");
   if (callButton) { callButton.hidden = business.call_button_enabled === false || !phoneHref || phoneHref.replace(/\D/g, "").length < 7; callButton.href = callButton.hidden ? "#" : `tel:${phoneHref}`; callButton.setAttribute("aria-label", callButton.hidden ? "تماس در دسترس نیست" : `تماس با ${name}`); }
 
